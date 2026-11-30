@@ -17,10 +17,18 @@ class UserSeeder extends Seeder
             'password'  => Hash::make('password'),
             'is_active' => true,
         ]);
+
         User::updateOrCreate(['username' => 'admin'], [
             'name'      => 'Admin Contoh',
             'role'      => 'admin',
             'password'  => Hash::make('admin'),
+            'is_active' => true,
+        ]);
+        
+        User::updateOrCreate(['username' => 'ppk'], [
+            'name'      => 'PPK',
+            'role'      => 'ppk',
+            'password'  => Hash::make('password'),
             'is_active' => true,
         ]);
 

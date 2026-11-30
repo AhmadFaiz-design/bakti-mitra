@@ -10,9 +10,12 @@ use App\Http\Controllers\Koordinator\DashboardController as KoordinatorDashboard
 use App\Http\Controllers\Koordinator\PenugasanController as KoordinatorPenugasanController;
 use App\Http\Controllers\Mitra\DashboardController as MitraDashboardController;
 use App\Http\Controllers\Mitra\TugasController as MitraTugasController;
-use App\Http\Controllers\Admin\KontrakController;
+// use App\Http\Controllers\Admin\KontrakController;
 use App\Http\Controllers\Mitra\KontrakController as MitraKontrakController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Ppk\DashboardController as PpkDashboardController;
+use App\Http\Controllers\Ppk\KontrakController as PpkKontrakController;
+use App\Http\Controllers\Ppk\PenugasanController as PpkPenugasanController;
 
 /*
  | Halaman awal selalu diarahkan ke /login.
@@ -90,16 +93,16 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
         Route::delete('/penugasan/hapus-massal', [PenugasanController::class, 'hapusMassal'])->name('penugasan.hapus-massal');
 
         // Kontrak Bulanan Mitra
-        Route::get('/kontrak', [KontrakController::class, 'index'])->name('kontrak');
-        Route::post('/kontrak/generate-nomor', [KontrakController::class, 'generateNomor'])->name('kontrak.generate');
-        Route::put('/kontrak/{kontrak}', [KontrakController::class, 'update'])
-            ->whereNumber('kontrak')->name('kontrak.update');
-        Route::patch('/kontrak/{kontrak}/verifikasi', [KontrakController::class, 'verifikasi'])
-            ->whereNumber('kontrak')->name('kontrak.verifikasi');
-        Route::post('/kontrak/verifikasi-massal', [KontrakController::class, 'verifikasiMassal'])
-            ->name('kontrak.verifikasi-massal');
-        Route::get('/kontrak/{kontrak}/spk', [KontrakController::class, 'cetakSpk'])
-            ->whereNumber('kontrak')->name('kontrak.spk');
+        // Route::get('/kontrak', [KontrakController::class, 'index'])->name('kontrak');
+        // Route::post('/kontrak/generate-nomor', [KontrakController::class, 'generateNomor'])->name('kontrak.generate');
+        // Route::put('/kontrak/{kontrak}', [KontrakController::class, 'update'])
+        //     ->whereNumber('kontrak')->name('kontrak.update');
+        // Route::patch('/kontrak/{kontrak}/verifikasi', [KontrakController::class, 'verifikasi'])
+        //     ->whereNumber('kontrak')->name('kontrak.verifikasi');
+        // Route::post('/kontrak/verifikasi-massal', [KontrakController::class, 'verifikasiMassal'])
+        //     ->name('kontrak.verifikasi-massal');
+        // Route::get('/kontrak/{kontrak}/spk', [KontrakController::class, 'cetakSpk'])
+        //     ->whereNumber('kontrak')->name('kontrak.spk');
     });
 });
 
@@ -149,6 +152,56 @@ Route::middleware(['auth', 'role:mitra'])->group(function () {
         Route::get('/tugas', [MitraTugasController::class, 'index'])->name('tugas');
         Route::get('/kontrak', [MitraKontrakController::class, 'index'])->name('kontrak');
         Route::get('/kontrak/{kontrak}/spk', [MitraKontrakController::class, 'cetakSpk'])
+            ->whereNumber('kontrak')->name('kontrak.spk');
+    });
+});
+
+/* ========================== PPK ========================== */
+Route::middleware(['auth', 'role:ppk'])->group(function () {
+    Route::redirect('/ppk', '/ppk/dashboard');
+
+    Route::prefix('ppk')->name('ppk.')->group(function () {
+        Route::get('/dashboard', [PpkDashboardController::class, 'index'])->name('dashboard');
+
+        // Penugasan (PPK - menggunakan fitur & view bersama)
+        Route::get('/penugasan', [PpkPenugasanController::class, 'index'])->name('penugasan');
+        Route::get('/penugasan/buat', [PpkPenugasanController::class, 'create'])->name('penugasan.buat');
+        Route::post('/penugasan', [PpkPenugasanController::class, 'store'])->name('penugasan.simpan');
+        Route::get('/penugasan/{penugasan}/edit', [PpkPenugasanController::class, 'edit'])
+            ->whereNumber('penugasan')->name('penugasan.edit');
+        Route::put('/penugasan/{penugasan}', [PpkPenugasanController::class, 'update'])
+            ->whereNumber('penugasan')->name('penugasan.update');
+        Route::delete('/penugasan/{penugasan}', [PpkPenugasanController::class, 'destroy'])
+            ->whereNumber('penugasan')->name('penugasan.hapus');
+        Route::patch('/penugasan/{penugasan}/bayar', [PpkPenugasanController::class, 'ubahStatusBayar'])
+            ->whereNumber('penugasan')->name('penugasan.bayar');
+
+        Route::get('/penugasan/{penugasan}/assign', [PpkPenugasanController::class, 'assignForm'])
+            ->whereNumber('penugasan')->name('penugasan.assign');
+        Route::post('/penugasan/{penugasan}/assign', [PpkPenugasanController::class, 'assignStore'])
+            ->whereNumber('penugasan')->name('penugasan.assign.simpan');
+        Route::put('/penugasan/{penugasan}/petugas/{pekerjaan}', [PpkPenugasanController::class, 'updatePetugas'])
+            ->whereNumber(['penugasan', 'pekerjaan'])->name('penugasan.petugas.update');
+        Route::delete('/penugasan/{penugasan}/petugas/{pekerjaan}', [PpkPenugasanController::class, 'hapusPetugas'])
+            ->whereNumber(['penugasan', 'pekerjaan'])->name('penugasan.petugas.hapus');
+        Route::patch('/penugasan/pekerjaan/{pekerjaan}/bayar', [PpkPenugasanController::class, 'ubahStatusBayarPekerjaan'])
+            ->whereNumber('pekerjaan')->name('penugasan.pekerjaan.bayar');
+
+        Route::get('/penugasan/export', [PpkPenugasanController::class, 'export'])->name('penugasan.export');
+        Route::post('/penugasan/bayar-massal', [PpkPenugasanController::class, 'bayarMassal'])->name('penugasan.bayar-massal');
+        Route::delete('/penugasan/hapus-massal', [PpkPenugasanController::class, 'hapusMassal'])->name('penugasan.hapus-massal');
+
+        // Kontrak Bulanan Mitra (PPK)
+        Route::get('/kontrak', [PpkKontrakController::class, 'index'])->name('kontrak');
+        Route::get('/kontrak/export', [PpkKontrakController::class, 'export'])->name('kontrak.export');
+        Route::post('/kontrak/generate-nomor', [PpkKontrakController::class, 'generateNomor'])->name('kontrak.generate');
+        Route::put('/kontrak/{kontrak}', [PpkKontrakController::class, 'update'])
+            ->whereNumber('kontrak')->name('kontrak.update');
+        Route::patch('/kontrak/{kontrak}/verifikasi', [PpkKontrakController::class, 'verifikasi'])
+            ->whereNumber('kontrak')->name('kontrak.verifikasi');
+        Route::post('/kontrak/verifikasi-massal', [PpkKontrakController::class, 'verifikasiMassal'])
+            ->name('kontrak.verifikasi-massal');
+        Route::get('/kontrak/{kontrak}/spk', [PpkKontrakController::class, 'cetakSpk'])
             ->whereNumber('kontrak')->name('kontrak.spk');
     });
 });

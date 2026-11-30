@@ -264,7 +264,7 @@
             color: var(--text);
             background: var(--field);
             border: 2px solid var(--border);
-            border-radius: 16px;
+            border-radius: 12px;
             outline: none;
             transition: border-color .15s, box-shadow .15s;
         }
@@ -381,7 +381,7 @@
         }
 
         .btn:hover {
-            background: var(--primary);
+            background: black;
             color: #fff;
         }
 
@@ -400,7 +400,7 @@
 
         .foot {
             margin: 22px 0 0;
-            font-size: 12px;
+            font-size: 11px;
             text-align: center;
             color: var(--muted);
         }
@@ -515,7 +515,7 @@
         }
 
         label {
-            font-size: 13px;
+            font-size: 14px;
             margin-bottom: 8px;
         }
 
@@ -525,7 +525,7 @@
             padding: 0 16px;
             font-size: 15px;
             border-width: 1px;
-            border-radius: 12px;
+            border-radius: 99px;
         }
 
         .pw input {
@@ -558,7 +558,7 @@
         .btn {
             height: 48px;
             font-size: 15px;
-            border-radius: 12px;
+            border-radius: 99px;
             border: 1px solid var(--border);
         }
 

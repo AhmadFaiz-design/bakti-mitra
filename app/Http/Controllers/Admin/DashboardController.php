@@ -254,7 +254,7 @@ class DashboardController extends Controller
             ->count();
 
         $perhatian = collect([
-            ['judul' => $belumVerif . ' Kontrak',      'ket' => 'Belum Diverifikasi',                     'level' => 'merah',  'jumlah' => $belumVerif,    'url' => route('admin.kontrak')],
+            ['judul' => $belumVerif . ' Kontrak',      'ket' => 'Belum Diverifikasi',                     'level' => 'merah',  'jumlah' => $belumVerif,    'url' => null],
             ['judul' => $mitraPenuh . ' Mitra',        'ket' => 'Mencapai Batas Honor',                   'level' => 'merah',  'jumlah' => $mitraPenuh,    'url' => route('admin.datamitra')],
             ['judul' => $deadlineDekat . ' Pekerjaan', 'ket' => 'Berakhir dalam waktu dekat (7 hari)',    'level' => 'kuning', 'jumlah' => $deadlineDekat, 'url' => route('admin.penugasan')],
             ['judul' => $hampirPenuh . ' Mitra',       'ket' => 'Mendekati batas honor (80% atau lebih)', 'level' => 'kuning', 'jumlah' => $hampirPenuh,   'url' => route('admin.datamitra')],

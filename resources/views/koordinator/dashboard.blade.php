@@ -458,4 +458,4 @@
             })();
         </script>
     @endpush
-</x-koordinator.main>
+</x-koordinator.main>  

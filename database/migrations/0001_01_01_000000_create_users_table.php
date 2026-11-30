@@ -16,7 +16,7 @@ return new class extends Migration
             $table->string('name', 150);
             $table->string('email')->unique();
             $table->string('password');
-            $table->enum('role', ['admin', 'koordinator', 'mitra'])->default('mitra');
+            $table->enum('role', ['admin', 'koordinator', 'mitra', 'ppk'])->default('mitra');
             $table->boolean('is_active')->default(true);
             $table->timestamp('email_verified_at')->nullable();
             $table->rememberToken();

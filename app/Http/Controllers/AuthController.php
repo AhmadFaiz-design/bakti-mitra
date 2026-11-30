@@ -54,6 +54,7 @@ class AuthController extends Controller
             'admin'       => redirect()->route('admin.dashboard'),
             'koordinator' => redirect()->route('koordinator.dashboard'),
             default       => redirect()->route('mitra.dashboard'),
+            'ppk'       => redirect()->route('ppk.dashboard'),
         };
     }
 }
