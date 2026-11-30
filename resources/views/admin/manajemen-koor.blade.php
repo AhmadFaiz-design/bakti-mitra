@@ -430,6 +430,50 @@
 
     @push('scripts')
         <script>
+            /* ===== Pencarian otomatis tanpa perlu menekan Enter ===== */
+                (function() {
+                    const input = document.getElementById('searchKoor');
+                    if (!input || !input.form) return;
+
+                    const form = input.form;
+                    const nilaiAwal = input.value.trim();
+                    const KUNCI_FOKUS = 'fokusPencarianKoor';
+                    let timer = null;
+
+                    // Kembalikan fokus & posisi kursor setelah reload
+                    try {
+                        if (sessionStorage.getItem(KUNCI_FOKUS) === '1') {
+                            sessionStorage.removeItem(KUNCI_FOKUS);
+                            input.focus({ preventScroll: true });
+                            const len = input.value.length;
+                            input.setSelectionRange(len, len);
+                        }
+                    } catch (e) {}
+
+                    function kirim() {
+                        clearTimeout(timer);
+                        if (input.value.trim() === nilaiAwal) return;
+
+                        try {
+                            sessionStorage.setItem(KUNCI_FOKUS, '1');
+                        } catch (e) {}
+                        form.submit();
+                    }
+
+                    input.addEventListener('input', () => {
+                        clearTimeout(timer);
+                        const jeda = input.value.trim() === '' ? 150 : 450;
+                        timer = setTimeout(kirim, jeda);
+                    });
+
+                    form.addEventListener('submit', () => {
+                        clearTimeout(timer);
+                        try {
+                            sessionStorage.setItem(KUNCI_FOKUS, '1');
+                        } catch (e) {}
+                    });
+                })();
+
             /* Popover detail koordinator */
             (function() {
                 const pop = document.getElementById('koorPopover');

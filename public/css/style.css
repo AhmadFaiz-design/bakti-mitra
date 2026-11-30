@@ -5597,3 +5597,62 @@ main:has(.bulk-dock-wrap:not([hidden])) .table-card {
         text-align: left;
     }
 }
+
+/* Indikator Target Total Volume di Assign Petugas */
+.vol-quota-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    border-radius: 12px;
+    border: 1px solid #D5D0E5;
+    background: var(--white);
+    font-size: 13px;
+    color: var(--ink);
+}
+
+.vol-quota-stats {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+}
+
+.vol-status-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.vol-status-pill.pas {
+    background: #DCFCE7;
+    color: #166534;
+}
+
+.vol-status-pill.kurang {
+    background: #FEF3C7;
+    color: #92400E;
+}
+
+.vol-status-pill.lebih {
+    background: #FDE8E9;
+    color: #B3261E;
+}
+
+.existing-footer-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid #E5E7EB;
+}

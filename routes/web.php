@@ -89,6 +89,9 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
         Route::post('/penugasan/bayar-massal', [PenugasanController::class, 'bayarMassal'])->name('penugasan.bayar-massal');
         Route::delete('/penugasan/hapus-massal', [PenugasanController::class, 'hapusMassal'])->name('penugasan.hapus-massal');
 
+        Route::put('/penugasan/{penugasan}/petugas-massal', [PenugasanController::class, 'updatePetugasMassal'])
+            ->whereNumber('penugasan')->name('penugasan.petugas.update-massal');
+
         // Kontrak Bulanan Mitra
         Route::get('/kontrak', [KontrakController::class, 'index'])->name('kontrak');
         Route::post('/kontrak/generate-nomor', [KontrakController::class, 'generateNomor'])->name('kontrak.generate');
@@ -133,6 +136,9 @@ Route::middleware(['auth', 'role:koordinator'])->group(function () {
             ->whereNumber(['penugasan', 'pekerjaan'])->name('penugasan.petugas.hapus');
         Route::patch('/mitra/pekerjaan/{pekerjaan}/bayar', [KoordinatorPenugasanController::class, 'ubahStatusBayarPekerjaan'])
             ->whereNumber('pekerjaan')->name('penugasan.pekerjaan.bayar');
+
+        Route::put('/mitra/{penugasan}/petugas-massal', [KoordinatorPenugasanController::class, 'updatePetugasMassal'])
+            ->whereNumber('penugasan')->name('penugasan.petugas.update-massal');
 
         Route::get('/mitra/export', [KoordinatorPenugasanController::class, 'export'])->name('penugasan.export');
         Route::post('/mitra/bayar-massal', [KoordinatorPenugasanController::class, 'bayarMassal'])->name('penugasan.bayar-massal');

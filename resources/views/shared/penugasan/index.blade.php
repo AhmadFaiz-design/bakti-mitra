@@ -188,7 +188,11 @@
                         @php
                             $jumlahPetugas = (int) $t->pekerjaan_count;
                             $jumlahDibayar = (int) $t->pekerjaan_dibayar_count;
-                            $totalVolume = (float) ($t->total_volume ?? 0);
+                            $assignedVolume = (float) ($t->assigned_volume ?? 0);
+                            $targetVolume =
+                                $t->total_volume !== null && (float) $t->total_volume > 0
+                                    ? (float) $t->total_volume
+                                    : null;
                             $totalHonor = (int) ($t->total_honor ?? 0);
 
                             $mulai = $t->tanggal_mulai
@@ -197,7 +201,10 @@
                             $selesai = $t->tanggal_selesai
                                 ? \Carbon\Carbon::parse($t->tanggal_selesai)->format('d/m/Y')
                                 : '-';
-                            $volText = rtrim(rtrim(number_format($totalVolume, 2, ',', '.'), '0'), ',');
+
+                            $fmtVol = fn(float $v) => rtrim(rtrim(number_format($v, 2, ',', '.'), '0'), ',') ?: '0';
+                            $assignedText = $fmtVol($assignedVolume);
+                            $targetText = $targetVolume !== null ? $fmtVol($targetVolume) : null;
 
                             $namaMitra = $t->pekerjaan
                                 ->map(fn($p) => $p->kontrak?->mitra?->user?->name)
@@ -235,12 +242,14 @@
                                 'petugasTeks' =>
                                     $jumlahPetugas > 0
                                         ? $jumlahPetugas .
-                                            ' Mitra (Total Vol: ' .
-                                            ($volText ?: '0') .
+                                            ' Mitra (' .
+                                            $assignedText .
+                                            ($targetText ? ' / ' . $targetText : '') .
                                             ' ' .
                                             $t->satuan .
                                             ')'
-                                        : 'Belum ada petugas',
+                                        : 'Belum ada petugas' .
+                                            ($targetText ? ' (Target: ' . $targetText . ' ' . $t->satuan . ')' : ''),
                                 'honor' => 'Rp ' . number_format($totalHonor, 0, ',', '.'),
                                 'dibayar' => $semuaDibayar,
                                 'statusTeks' => $statusTeks,
@@ -326,7 +335,12 @@
                             <td class="id-cell">
                                 Rp {{ number_format($t->harga_satuan ?? 0, 0, ',', '.') }} / {{ $t->satuan }}
                                 <span class="cell-sub">
-                                    Total Vol: {{ $jumlahPetugas > 0 ? ($volText ?: '0') . ' ' . $t->satuan : '-' }}
+                                    @if ($targetText)
+                                        Vol: {{ $jumlahPetugas > 0 ? $assignedText : '0' }} / {{ $targetText }}
+                                        {{ $t->satuan }}
+                                    @else
+                                        Total Vol: {{ $jumlahPetugas > 0 ? $assignedText . ' ' . $t->satuan : '-' }}
+                                    @endif
                                 </span>
                             </td>
 
@@ -633,6 +647,51 @@
 
         @push('scripts')
             <script>
+
+                /* ===== Pencarian otomatis tanpa perlu menekan Enter ===== */
+                (function() {
+                    const input = document.getElementById('searchPenugasan');
+                    if (!input || !input.form) return;
+
+                    const form = input.form;
+                    const nilaiAwal = input.value.trim();
+                    const KUNCI_FOKUS = 'fokus_search_penugasan';
+                    let timer = null;
+
+                    // Kembalikan fokus & posisi kursor setelah reload
+                    try {
+                        if (sessionStorage.getItem(KUNCI_FOKUS) === '1') {
+                            sessionStorage.removeItem(KUNCI_FOKUS);
+                            input.focus({ preventScroll: true });
+                            const len = input.value.length;
+                            input.setSelectionRange(len, len);
+                        }
+                    } catch (e) {}
+
+                    function kirim() {
+                        clearTimeout(timer);
+                        if (input.value.trim() === nilaiAwal) return;
+
+                        try {
+                            sessionStorage.setItem(KUNCI_FOKUS, '1');
+                        } catch (e) {}
+                        form.submit();
+                    }
+
+                    input.addEventListener('input', () => {
+                        clearTimeout(timer);
+                        const jeda = input.value.trim() === '' ? 150 : 450;
+                        timer = setTimeout(kirim, jeda);
+                    });
+
+                    form.addEventListener('submit', () => {
+                        clearTimeout(timer);
+                        try {
+                            sessionStorage.setItem(KUNCI_FOKUS, '1');
+                        } catch (e) {}
+                    });
+                })();
+
                 /* ===== Pilih baris + aksi massal ===== */
                 (function() {
                     const semua = document.getElementById('selectAll');
