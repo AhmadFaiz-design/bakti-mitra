@@ -8,6 +8,7 @@ use App\Models\KontrakPekerjaan;
 use App\Models\Mitra;
 use App\Models\Penugasan;
 use App\Models\User;
+use App\Support\BatasHonor;
 use Carbon\Carbon;
 use Dompdf\Dompdf;
 use Dompdf\Options;
@@ -17,7 +18,6 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use App\Support\BatasHonor;
 
 abstract class BasePenugasanController extends Controller
 {
@@ -33,7 +33,6 @@ abstract class BasePenugasanController extends Controller
     /** Daftar tugas (1 baris = 1 penugasan, tidak duplikat meski banyak mitra) */
     public function index(Request $request)
     {
-
         $perPage = (int) $request->query('per_page', 10);
         if (!in_array($perPage, [10, 25, 50, 100], true)) {
             $perPage = 10;
@@ -47,13 +46,6 @@ abstract class BasePenugasanController extends Controller
             ->when($bulanTahun && $bulanAngka, fn($q) => $q
                 ->whereYear('p.tanggal_mulai', $bulanTahun)
                 ->whereMonth('p.tanggal_mulai', $bulanAngka))
-            ->selectRaw('COALESCE(SUM(kp.jumlah), 0) as total')
-            ->groupBy('kp.penugasan_id')
-            ->orderByDesc('total');
-
-        $maxQuery = DB::table('kontrak_pekerjaan as kp')
-            ->join('penugasan as p', 'p.id', '=', 'kp.penugasan_id')
-            ->when($this->hanyaTugasSendiri, fn($q) => $q->where('p.koordinator_id', Auth::id()))
             ->selectRaw('COALESCE(SUM(kp.jumlah), 0) as total')
             ->groupBy('kp.penugasan_id')
             ->orderByDesc('total');
@@ -77,15 +69,8 @@ abstract class BasePenugasanController extends Controller
         ];
         $ringkasan['belum'] = $ringkasan['total'] - $ringkasan['dibayar'];
 
-        $ringkasan = [
-            'total'   => (int) (clone $ringkasanQuery)->sum('jumlah'),
-            'dibayar' => (int) (clone $ringkasanQuery)->where('honor_dibayar', true)->sum('jumlah'),
-        ];
-        $ringkasan['belum'] = $ringkasan['total'] - $ringkasan['dibayar'];
-
-        /* ---------- Tren bulan ini vs bulan lalu untuk badge kartu ---------- */
         /* ---------- Tren bulan terpilih/berjalan vs bulan sebelumnya untuk badge kartu ---------- */
-        $blnIni  = ($bulanTahun && $bulanAngka)
+        $blnIni = ($bulanTahun && $bulanAngka)
             ? Carbon::create($bulanTahun, $bulanAngka, 1, 0, 0, 0, 'Asia/Makassar')
             : now('Asia/Makassar');
         $blnLalu = $blnIni->copy()->subMonthNoOverflow();
@@ -163,9 +148,8 @@ abstract class BasePenugasanController extends Controller
             return redirect()->to($request->fullUrlWithQuery(['page' => $daftar->lastPage()]));
         }
 
-        // === TARUH DI SINI (menggantikan $daftarWilayah & $daftarTugas yang lama) ===
         $sekarang   = now('Asia/Makassar');
-        $kunciBulan = Penugasan::query()
+        $kunciBulan = DB::table('penugasan')
             ->when($this->hanyaTugasSendiri, fn($q) => $q->where('koordinator_id', Auth::id()))
             ->whereNotNull('tanggal_mulai')
             ->selectRaw('YEAR(tanggal_mulai) as th, MONTH(tanggal_mulai) as bl')
@@ -176,7 +160,6 @@ abstract class BasePenugasanController extends Controller
             ->unique()
             ->sortDesc()
             ->values();
-
         $daftarBulan = $kunciBulan->map(function ($k) {
             [$y, $m] = array_map('intval', explode('-', $k));
 
@@ -195,7 +178,6 @@ abstract class BasePenugasanController extends Controller
                 ->whereYear('tanggal_mulai', $bulanTahun)
                 ->whereMonth('tanggal_mulai', $bulanAngka))
             ->distinct()->orderBy('uraian_pekerjaan')->pluck('uraian_pekerjaan');
-        // === SAMPAI SINI ===
 
         $daftarKoordinator = $this->bisaPilihKoordinator
             ? User::where('role', 'koordinator')->orderBy('name')->get(['id', 'name'])
@@ -217,14 +199,13 @@ abstract class BasePenugasanController extends Controller
         ));
     }
 
-    /** Form buat tugas baru (tanpa input volume & tanpa pilih mitra) */
+    /** Form buat tugas baru (tanpa volume, tanpa pilih mitra, dan tanpa pulsa) */
     public function create()
     {
         return view('shared.penugasan.create', $this->sharedData() + [
             'koordinator'    => $this->bisaPilihKoordinator ? $this->daftarKoordinator() : collect(),
             'daftarKro'      => config('penugasan.kro'),
             'daftarKomponen' => config('penugasan.komponen'),
-            'daftarRoPulsa'  => config('penugasan.ro_pulsa'),
             'daftarSatuan'   => config('penugasan.satuan'),
         ]);
     }
@@ -239,8 +220,7 @@ abstract class BasePenugasanController extends Controller
             ? (int) $data['koordinator_id']
             : (int) Auth::id();
 
-        $pulsa = $request->boolean('paket_data_pulsa');
-        $ro    = $this->gabungRo($data);
+        $ro = $this->gabungRo($data);
 
         try {
             $penugasan = Penugasan::create([
@@ -252,8 +232,8 @@ abstract class BasePenugasanController extends Controller
                 'komponen'            => $data['komponen'] ?? null,
                 'satuan'              => $data['satuan'],
                 'harga_satuan'        => (int) $data['harga_satuan'],
-                'paket_data_pulsa'    => $pulsa,
-                'ro_paket_data_pulsa' => $pulsa ? ($data['ro_paket_data_pulsa'] ?? null) : null,
+                'paket_data_pulsa'    => false,
+                'ro_paket_data_pulsa' => null,
                 'tanggal_mulai'       => $data['tanggal_mulai'],
                 'tanggal_selesai'     => $data['tanggal_selesai'],
                 'dibuat_oleh'         => Auth::id(),
@@ -277,7 +257,7 @@ abstract class BasePenugasanController extends Controller
             ->with('sukses', 'Tugas "' . $penugasan->uraian_pekerjaan . '" berhasil dibuat. Klik "Assign Petugas" untuk menambahkan mitra.');
     }
 
-    /** Halaman Assign Petugas (pilih mitra + isi volume + cek sisa kuota honor bulanan) */
+    /** Halaman Assign Petugas (pilih mitra, volume, & cek pulsa bulanan) */
     public function assignForm(Penugasan $penugasan)
     {
         $this->otorisasiTugas($penugasan);
@@ -330,7 +310,23 @@ abstract class BasePenugasanController extends Controller
             ->map(fn($rows) => $rows->pluck('sebagai')->all())
             ->all();
 
-        // Batas efektif untuk calon mitra (gabungan peran yang sudah ada + peran tugas ini, ambil nilai tertinggi)
+        // Daftar mitra yang SUDAH menerima pulsa pada bulan & tahun ini (dari tugas manapun)
+        $pulsaBulanMitra = DB::table('kontrak as k')
+            ->join('kontrak_pekerjaan as kp', 'kp.kontrak_id', '=', 'k.id')
+            ->where('k.periode_tahun', $tanggal->year)
+            ->where('k.periode_bulan', $tanggal->month)
+            ->where('kp.paket_data_pulsa', true)
+            ->select('k.mitra_id', 'kp.id as pekerjaan_id', 'kp.uraian_pekerjaan', 'kp.ro_paket_data_pulsa')
+            ->get()
+            ->keyBy('mitra_id')
+            ->map(fn($r) => [
+                'pekerjaan_id' => (int) $r->pekerjaan_id,
+                'uraian'       => $r->uraian_pekerjaan ?: '-',
+                'ro'           => $r->ro_paket_data_pulsa,
+            ])
+            ->all();
+
+        // Batas efektif untuk calon mitra
         $batasBulanMitra = [];
         foreach ($mitraTersedia as $m) {
             $peranGabung = array_merge($peranBulanMitra[$m->id] ?? [], [$penugasan->sebagai]);
@@ -349,16 +345,22 @@ abstract class BasePenugasanController extends Controller
             }
         }
 
+        $roPulsaOtomatis = $this->resolveRoPulsa($penugasan->kro_ro);
+        $daftarRoPulsa   = config('penugasan.ro_pulsa', []);
+
         return view('shared.penugasan.assign', $this->sharedData() + compact(
             'penugasan',
             'mitraTersedia',
             'honorBulanMitra',
             'batasBulanMitra',
-            'batasExistingMitra'
+            'batasExistingMitra',
+            'pulsaBulanMitra',
+            'roPulsaOtomatis',
+            'daftarRoPulsa'
         ));
     }
 
-    /** Simpan assign beberapa mitra beserta volume masing-masing */
+    /** Simpan assign beberapa mitra beserta volume dan pulsa masing-masing */
     public function assignStore(Request $request, Penugasan $penugasan)
     {
         $this->otorisasiTugas($penugasan);
@@ -368,15 +370,21 @@ abstract class BasePenugasanController extends Controller
             ->all();
         $request->merge(['volumes' => $volumes]);
 
+        $roPulsaOtomatis = $this->resolveRoPulsa($penugasan->kro_ro);
+
         $data = $request->validate(
             [
-                'mitra_id'   => 'required|array|min:1',
-                'mitra_id.*' => 'integer|exists:mitra,id',
-                'volumes'    => 'required|array',
+                'mitra_id'            => 'required|array|min:1',
+                'mitra_id.*'          => 'integer|exists:mitra,id',
+                'volumes'             => 'required|array',
+                'pulsa_mitra_id'      => 'nullable|array',
+                'pulsa_mitra_id.*'    => 'integer|exists:mitra,id',
+                'ro_paket_data_pulsa' => ['nullable', Rule::in(config('penugasan.ro_pulsa', []))],
             ],
             [
-                'mitra_id.required' => 'Pilih minimal satu mitra yang akan ditugaskan.',
-                'mitra_id.min'      => 'Pilih minimal satu mitra yang akan ditugaskan.',
+                'mitra_id.required'       => 'Pilih minimal satu mitra yang akan ditugaskan.',
+                'mitra_id.min'            => 'Pilih minimal satu mitra yang akan ditugaskan.',
+                'ro_paket_data_pulsa.in'  => 'Pilihan RO paket data / pulsa tidak valid.',
             ]
         );
 
@@ -391,6 +399,13 @@ abstract class BasePenugasanController extends Controller
             throw ValidationException::withMessages($errors);
         }
 
+        $pulsaMitraIds = collect((array) ($data['pulsa_mitra_id'] ?? []))
+            ->map(fn($id) => (int) $id)
+            ->values()
+            ->all();
+
+        $roPulsaDipakai = $roPulsaOtomatis ?: ($data['ro_paket_data_pulsa'] ?? null);
+
         $tanggal     = Carbon::parse($penugasan->tanggal_mulai);
         $hargaSatuan = (int) $penugasan->harga_satuan;
 
@@ -398,18 +413,22 @@ abstract class BasePenugasanController extends Controller
         $dilewati     = [];
         $terkunci     = [];
         $lewatBatas   = [];
+        $pulsaDitolak = [];
 
         try {
             DB::transaction(function () use (
                 $penugasan,
                 $data,
                 $volumes,
+                $pulsaMitraIds,
+                $roPulsaDipakai,
                 $tanggal,
                 $hargaSatuan,
                 &$dibuat,
                 &$dilewati,
                 &$terkunci,
-                &$lewatBatas
+                &$lewatBatas,
+                &$pulsaDitolak
             ) {
                 $daftar = Mitra::with('user')
                     ->whereIn('id', $data['mitra_id'])
@@ -460,6 +479,22 @@ abstract class BasePenugasanController extends Controller
                         $lewatBatas[] = $mitra->user->name . ' (Maks Rp ' . number_format($batasMitra, 0, ',', '.') . ')';
                     }
 
+                    // Aturan pulsa: maksimal 1x per mitra dalam bulan kontrak yang sama
+                    $mintaPulsa = in_array((int) $mitra->id, $pulsaMitraIds, true);
+                    $beriPulsa  = false;
+
+                    if ($mintaPulsa) {
+                        $sudahDapatPulsa = $kontrak->pekerjaan()
+                            ->where('paket_data_pulsa', true)
+                            ->exists();
+
+                        if ($sudahDapatPulsa) {
+                            $pulsaDitolak[] = $mitra->user->name;
+                        } else {
+                            $beriPulsa = true;
+                        }
+                    }
+
                     $kontrak->pekerjaan()->create([
                         'penugasan_id'        => $penugasan->id,
                         'koordinator_id'      => $penugasan->koordinator_id,
@@ -473,8 +508,8 @@ abstract class BasePenugasanController extends Controller
                         'satuan'              => $penugasan->satuan,
                         'harga_satuan'        => $hargaSatuan,
                         'jumlah'              => $jumlah,
-                        'paket_data_pulsa'    => (bool) $penugasan->paket_data_pulsa,
-                        'ro_paket_data_pulsa' => $penugasan->ro_paket_data_pulsa,
+                        'paket_data_pulsa'    => $beriPulsa,
+                        'ro_paket_data_pulsa' => $beriPulsa ? $roPulsaDipakai : null,
                         'tanggal_mulai'       => $penugasan->tanggal_mulai,
                         'tanggal_selesai'     => $penugasan->tanggal_selesai,
                     ]);
@@ -512,6 +547,9 @@ abstract class BasePenugasanController extends Controller
         if ($terkunci) {
             $pesan .= ' ' . count($terkunci) . ' mitra dilewati karena kontrak bulan tersebut sudah diverifikasi.';
         }
+        if ($pulsaDitolak) {
+            $pesan .= ' Pulsa dilewati untuk ' . implode(', ', $pulsaDitolak) . ' karena sudah menerima pulsa di tugas lain pada bulan yang sama.';
+        }
         if ($lewatBatas) {
             $pesan .= ' Perhatian: total honor bulan ini melebihi batas untuk ' . implode(', ', $lewatBatas) . '.';
         }
@@ -521,7 +559,7 @@ abstract class BasePenugasanController extends Controller
             ->with('sukses', $pesan);
     }
 
-    /** Ubah volume 1 mitra pada halaman Assign Petugas */
+    /** Ubah volume & pulsa 1 mitra pada halaman Assign Petugas */
     public function updatePetugas(Request $request, Penugasan $penugasan, KontrakPekerjaan $pekerjaan)
     {
         $this->otorisasiTugas($penugasan);
@@ -537,27 +575,51 @@ abstract class BasePenugasanController extends Controller
         ]);
 
         $data = $request->validate([
-            'volume' => 'required|numeric|gt:0|max:99999999',
+            'volume'              => 'required|numeric|gt:0|max:99999999',
+            'paket_data_pulsa'    => 'nullable|boolean',
+            'ro_paket_data_pulsa' => ['nullable', Rule::in(config('penugasan.ro_pulsa', []))],
         ], [
             'volume.required' => 'Volume wajib diisi.',
             'volume.numeric'  => 'Volume harus berupa angka.',
             'volume.gt'       => 'Volume harus lebih dari 0.',
         ]);
 
+        $kontrak   = $pekerjaan->kontrak;
+        $nama      = $kontrak?->mitra?->user?->name ?? 'mitra';
+        $mintaPulsa = $request->boolean('paket_data_pulsa');
+        $beriPulsa  = $mintaPulsa;
+        $pesanExtra = '';
+
+        if ($mintaPulsa && $kontrak) {
+            $sudahDiTugasLain = $kontrak->pekerjaan()
+                ->where('paket_data_pulsa', true)
+                ->where('id', '!=', $pekerjaan->id)
+                ->exists();
+
+            if ($sudahDiTugasLain) {
+                $beriPulsa  = false;
+                $pesanExtra = ' Pulsa tidak dapat ditambahkan karena ' . $nama . ' sudah mendapat pulsa di tugas lain pada bulan ini.';
+            }
+        }
+
+        $roPulsa = $beriPulsa
+            ? ($this->resolveRoPulsa($penugasan->kro_ro) ?: $pekerjaan->ro_paket_data_pulsa ?: ($data['ro_paket_data_pulsa'] ?? null))
+            : null;
+
         $vol    = (float) $data['volume'];
         $jumlah = (int) round($vol * (int) $pekerjaan->harga_satuan);
-        $nama   = $pekerjaan->kontrak?->mitra?->user?->name ?? 'mitra';
 
         $pekerjaan->update([
-            'volume' => $vol,
-            'jumlah' => $jumlah,
+            'volume'              => $vol,
+            'jumlah'              => $jumlah,
+            'paket_data_pulsa'    => $beriPulsa,
+            'ro_paket_data_pulsa' => $roPulsa,
         ]);
 
-        $kontrak    = $pekerjaan->kontrak;
         $peranAda   = $kontrak ? $kontrak->pekerjaan()->whereNotNull('sebagai')->pluck('sebagai')->all() : [];
         $batasMitra = BatasHonor::untukMitra($kontrak?->mitra?->wilayah, $peranAda ?: [$pekerjaan->sebagai]);
         $totalBulan = (int) ($kontrak?->pekerjaan()->sum('jumlah') ?? 0);
-        $pesan      = 'Volume untuk ' . $nama . ' berhasil diperbarui.';
+        $pesan      = 'Data ' . $nama . ' berhasil diperbarui.' . $pesanExtra;
 
         if ($batasMitra > 0 && $totalBulan > $batasMitra) {
             $pesan .= ' Perhatian: total honor bulan ini untuk ' . $nama . ' melebihi batas (Maks Rp '
@@ -658,7 +720,6 @@ abstract class BasePenugasanController extends Controller
             'koordinator'    => $this->bisaPilihKoordinator ? $this->daftarKoordinator() : collect(),
             'daftarKro'      => config('penugasan.kro'),
             'daftarKomponen' => config('penugasan.komponen'),
-            'daftarRoPulsa'  => config('penugasan.ro_pulsa'),
             'daftarSatuan'   => config('penugasan.satuan'),
         ]);
     }
@@ -680,13 +741,13 @@ abstract class BasePenugasanController extends Controller
             ? (int) $data['koordinator_id']
             : (int) $penugasan->koordinator_id;
 
-        $tanggal     = Carbon::parse($data['tanggal_mulai']);
-        $pulsa       = $request->boolean('paket_data_pulsa');
-        $ro          = $this->gabungRo($data);
-        $hargaSatuan = (int) $data['harga_satuan'];
+        $tanggal        = Carbon::parse($data['tanggal_mulai']);
+        $ro             = $this->gabungRo($data);
+        $roPulsaTerbaru = $this->resolveRoPulsa($data['kro_ro'] ?? null);
+        $hargaSatuan    = (int) $data['harga_satuan'];
 
         try {
-            DB::transaction(function () use ($penugasan, $data, $koordinatorId, $tanggal, $pulsa, $ro, $hargaSatuan) {
+            DB::transaction(function () use ($penugasan, $data, $koordinatorId, $tanggal, $ro, $roPulsaTerbaru, $hargaSatuan) {
                 $penugasan->update([
                     'koordinator_id'      => $koordinatorId,
                     'uraian_pekerjaan'    => $data['uraian_pekerjaan'],
@@ -696,8 +757,6 @@ abstract class BasePenugasanController extends Controller
                     'komponen'            => $data['komponen'] ?? null,
                     'satuan'              => $data['satuan'],
                     'harga_satuan'        => $hargaSatuan,
-                    'paket_data_pulsa'    => $pulsa,
-                    'ro_paket_data_pulsa' => $pulsa ? ($data['ro_paket_data_pulsa'] ?? null) : null,
                     'tanggal_mulai'       => $data['tanggal_mulai'],
                     'tanggal_selesai'     => $data['tanggal_selesai'],
                 ]);
@@ -753,8 +812,9 @@ abstract class BasePenugasanController extends Controller
                         'satuan'              => $data['satuan'],
                         'harga_satuan'        => $hargaSatuan,
                         'jumlah'              => (int) round(((float) $pekerjaan->volume) * $hargaSatuan),
-                        'paket_data_pulsa'    => $pulsa,
-                        'ro_paket_data_pulsa' => $pulsa ? ($data['ro_paket_data_pulsa'] ?? null) : null,
+                        'ro_paket_data_pulsa' => $pekerjaan->paket_data_pulsa
+                            ? ($roPulsaTerbaru ?: $pekerjaan->ro_paket_data_pulsa)
+                            : null,
                         'tanggal_mulai'       => $data['tanggal_mulai'],
                         'tanggal_selesai'     => $data['tanggal_selesai'],
                     ])->save();
@@ -1080,6 +1140,38 @@ abstract class BasePenugasanController extends Controller
 
     /* ===================== Shared Context & Helper ===================== */
 
+    /** Cocokkan RO Pulsa secara otomatis berdasarkan KRO pekerjaan */
+    protected function resolveRoPulsa(?string $kro): ?string
+    {
+        $kro = trim((string) $kro);
+        if ($kro === '') {
+            return null;
+        }
+
+        $map = (array) config('penugasan.ro_pulsa_by_kro', []);
+        if (!empty($map[$kro])) {
+            return (string) $map[$kro];
+        }
+
+        $daftar = (array) config('penugasan.ro_pulsa', []);
+        foreach ($daftar as $roPulsa) {
+            if (str_starts_with((string) $roPulsa, $kro . '.') || str_contains((string) $roPulsa, $kro)) {
+                return (string) $roPulsa;
+            }
+        }
+
+        $segmen = explode('.', $kro)[0] ?? '';
+        if ($segmen !== '') {
+            foreach ($daftar as $roPulsa) {
+                if (str_starts_with((string) $roPulsa, $segmen)) {
+                    return (string) $roPulsa;
+                }
+            }
+        }
+
+        return null;
+    }
+
     private function parseBulan(Request $request): array
     {
         $bulan = (string) $request->input('bulan', '');
@@ -1089,6 +1181,7 @@ abstract class BasePenugasanController extends Controller
 
         return ['', null, null];
     }
+
     protected function bersihkanKontrakKosong(?Kontrak $kontrak): void
     {
         if (!$kontrak) {
@@ -1200,14 +1293,14 @@ abstract class BasePenugasanController extends Controller
     private function aturanTugas(): array
     {
         $aturan = [
-            'uraian_pekerjaan'    => 'required|string|max:255',
-            'sebagai'             => ['required', Rule::in(['Pengolah', 'Pendata'])],
-            'kro_ro'              => ['nullable', 'required_with:komponen', Rule::in(config('penugasan.kro'))],
-            'komponen'            => ['nullable', 'required_with:kro_ro', Rule::in(config('penugasan.komponen'))],
-            'satuan'              => ['required', Rule::in(config('penugasan.satuan'))],
-            'harga_satuan'        => 'required|integer|min:1',
-            'tanggal_mulai'       => 'required|date',
-            'tanggal_selesai'     => [
+            'uraian_pekerjaan' => 'required|string|max:255',
+            'sebagai'          => ['required', Rule::in(['Pengolah', 'Pendata'])],
+            'kro_ro'           => ['nullable', 'required_with:komponen', Rule::in(config('penugasan.kro'))],
+            'komponen'         => ['nullable', 'required_with:kro_ro', Rule::in(config('penugasan.komponen'))],
+            'satuan'           => ['required', Rule::in(config('penugasan.satuan'))],
+            'harga_satuan'     => 'required|integer|min:1',
+            'tanggal_mulai'    => 'required|date',
+            'tanggal_selesai'  => [
                 'required',
                 'date',
                 'after_or_equal:tanggal_mulai',
@@ -1229,8 +1322,6 @@ abstract class BasePenugasanController extends Controller
                     }
                 },
             ],
-            'paket_data_pulsa'    => 'nullable|boolean',
-            'ro_paket_data_pulsa' => ['nullable', 'required_if:paket_data_pulsa,1', Rule::in(config('penugasan.ro_pulsa'))],
         ];
 
         if ($this->bisaPilihKoordinator) {
@@ -1247,24 +1338,22 @@ abstract class BasePenugasanController extends Controller
     private function pesanTugas(): array
     {
         return [
-            'uraian_pekerjaan.required'       => 'Uraian pekerjaan wajib diisi.',
-            'sebagai.required'                => 'Pilih peran tugas (Pengolah atau Pendata).',
-            'sebagai.in'                      => 'Pilihan peran tidak valid.',
-            'koordinator_id.required'         => 'Pilih koordinator yang memegang tugas.',
-            'koordinator_id.exists'           => 'Koordinator yang dipilih tidak valid atau tidak aktif.',
-            'kro_ro.in'                       => 'Pilihan KRO tidak valid.',
-            'kro_ro.required_with'            => 'KRO wajib dipilih jika Komponen diisi.',
-            'komponen.in'                     => 'Pilihan komponen tidak valid.',
-            'komponen.required_with'          => 'Komponen wajib dipilih jika KRO diisi.',
-            'ro_paket_data_pulsa.in'          => 'Pilihan RO paket data / pulsa tidak valid.',
-            'ro_paket_data_pulsa.required_if' => 'Pilih RO paket data / pulsa.',
-            'satuan.required'                 => 'Satuan wajib dipilih.',
-            'satuan.in'                       => 'Pilihan satuan tidak valid.',
-            'harga_satuan.required'           => 'Harga satuan wajib diisi.',
-            'harga_satuan.min'                => 'Harga satuan harus lebih dari 0.',
-            'tanggal_mulai.required'          => 'Tanggal mulai wajib diisi.',
-            'tanggal_selesai.required'        => 'Tanggal selesai wajib diisi.',
-            'tanggal_selesai.after_or_equal'  => 'Tanggal selesai tidak boleh sebelum tanggal mulai.',
+            'uraian_pekerjaan.required'      => 'Uraian pekerjaan wajib diisi.',
+            'sebagai.required'               => 'Pilih peran tugas (Pengolah atau Pendata).',
+            'sebagai.in'                     => 'Pilihan peran tidak valid.',
+            'koordinator_id.required'        => 'Pilih koordinator yang memegang tugas.',
+            'koordinator_id.exists'          => 'Koordinator yang dipilih tidak valid atau tidak aktif.',
+            'kro_ro.in'                      => 'Pilihan KRO tidak valid.',
+            'kro_ro.required_with'           => 'KRO wajib dipilih jika Komponen diisi.',
+            'komponen.in'                    => 'Pilihan komponen tidak valid.',
+            'komponen.required_with'         => 'Komponen wajib dipilih jika KRO diisi.',
+            'satuan.required'                => 'Satuan wajib dipilih.',
+            'satuan.in'                      => 'Pilihan satuan tidak valid.',
+            'harga_satuan.required'          => 'Harga satuan wajib diisi.',
+            'harga_satuan.min'               => 'Harga satuan harus lebih dari 0.',
+            'tanggal_mulai.required'         => 'Tanggal mulai wajib diisi.',
+            'tanggal_selesai.required'       => 'Tanggal selesai wajib diisi.',
+            'tanggal_selesai.after_or_equal' => 'Tanggal selesai tidak boleh sebelum tanggal mulai.',
         ];
     }
 }

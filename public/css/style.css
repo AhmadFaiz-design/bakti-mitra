@@ -5510,3 +5510,90 @@ main:has(.bulk-dock-wrap:not([hidden])) .table-card {
     color: var(--ink);
     background-color: var(--white);
 }
+
+/* Penyesuaian grid Assign Petugas (5 kolom: ceklis, mitra, pulsa, volume, honor) */
+.assign-row {
+    grid-template-columns: 24px 1fr 175px 160px 135px;
+}
+
+.ro-pulsa-box {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    border-radius: 12px;
+    border: 1px solid var(--tint);
+    background: var(--bg);
+    font-size: 13px;
+    color: var(--ink);
+}
+
+.ro-pulsa-box select {
+    height: 36px;
+    padding: 0 12px;
+    border: 1px solid #C8C3D8;
+    border-radius: 10px;
+    background: var(--white);
+    color: var(--ink);
+    font: inherit;
+    font-size: 12px;
+}
+
+.assign-pulsa-wrap {
+    display: flex;
+    align-items: center;
+}
+
+.pulsa-check-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink);
+    cursor: pointer;
+    margin: 0;
+}
+
+.pulsa-check-label input[type="checkbox"] {
+    width: 17px;
+    height: 17px;
+    min-width: 17px;
+    accent-color: var(--primary);
+    cursor: pointer;
+}
+
+.pulsa-locked-badge {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 4px 9px;
+    border-radius: 10px;
+    background: #F1F5F9;
+    color: #475569;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.pulsa-locked-badge small {
+    font-weight: 400;
+    color: #64748B;
+}
+
+@media (max-width: 900px) {
+    .assign-row {
+        grid-template-columns: 24px 1fr;
+    }
+
+    .assign-pulsa-wrap,
+    .assign-vol-wrap,
+    .assign-honor-wrap {
+        grid-column: 2;
+        justify-self: start;
+        text-align: left;
+    }
+}
