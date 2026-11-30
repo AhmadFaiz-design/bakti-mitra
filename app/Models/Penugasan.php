@@ -15,6 +15,7 @@ class Penugasan extends Model
         'ro',
         'kro_ro',
         'komponen',
+        'total_volume',
         'satuan',
         'harga_satuan',
         'paket_data_pulsa',

@@ -7,6 +7,14 @@
     $roPulsaOtomatis = $roPulsaOtomatis ?? null;
     $daftarRoPulsa = $daftarRoPulsa ?? [];
 
+    $fmtVol = fn(float $v) => rtrim(rtrim(number_format($v, 2, ',', '.'), '0'), ',') ?: '0';
+
+    $targetVolume = $penugasan->total_volume !== null && (float) $penugasan->total_volume > 0
+        ? round((float) $penugasan->total_volume, 2)
+        : null;
+    $assignedVolume = round((float) $penugasan->pekerjaan->sum('volume'), 2);
+    $sisaVolume = $targetVolume !== null ? round(max(0, $targetVolume - $assignedVolume), 2) : null;
+
     $mulai = $penugasan->tanggal_mulai ? \Carbon\Carbon::parse($penugasan->tanggal_mulai)->format('d/m/Y') : '-';
     $selesai = $penugasan->tanggal_selesai ? \Carbon\Carbon::parse($penugasan->tanggal_selesai)->format('d/m/Y') : '-';
     $periodeKontrak = $penugasan->tanggal_mulai
@@ -14,9 +22,10 @@
         : '-';
 
     $totalPetugas = $penugasan->pekerjaan->count();
-    $totalVolume = (float) $penugasan->pekerjaan->sum('volume');
     $totalHonor = (int) $penugasan->pekerjaan->sum('jumlah');
-    $totalVolText = rtrim(rtrim(number_format($totalVolume, 2, ',', '.'), '0'), ',') ?: '0';
+    $adaUnlocked = $penugasan->pekerjaan->contains(
+        fn($p) => !((bool) $p->honor_dibayar || (bool) ($p->kontrak?->cek_kontrak || $p->kontrak?->cek_spj))
+    );
 @endphp
 
 <x-dynamic-component :component="$layout">
@@ -79,9 +88,29 @@
                     <strong>{{ $penugasan->kro_ro ?: '-' }} &middot; {{ $roPulsaOtomatis ?: 'Belum diset' }}</strong>
                 </div>
                 <div class="summary-item">
-                    <span>Petugas &amp; Total Honor Tugas</span>
-                    <strong>{{ $totalPetugas }} Mitra ({{ $totalVolText }} {{ $penugasan->satuan }}) &middot; Rp
-                        {{ number_format($totalHonor, 0, ',', '.') }}</strong>
+                    <span>Target Total Volume</span>
+                    <strong>
+                        {{ $targetVolume !== null ? $fmtVol($targetVolume) . ' ' . $penugasan->satuan : 'Belum ditentukan' }}
+                    </strong>
+                </div>
+                <div class="summary-item">
+                    <span>Sudah Diassign &amp; Sisa</span>
+                    <strong>
+                        {{ $fmtVol($assignedVolume) }} {{ $penugasan->satuan }} ({{ $totalPetugas }} Mitra)
+                        @if ($targetVolume !== null)
+                            @if (abs($assignedVolume - $targetVolume) <= 0.001)
+                                &middot; <span style="color:#166534">Pas</span>
+                            @elseif ($assignedVolume < $targetVolume)
+                                &middot; <span style="color:#92400E">Kurang {{ $fmtVol($targetVolume - $assignedVolume) }}</span>
+                            @else
+                                &middot; <span style="color:#B3261E">Lebih {{ $fmtVol($assignedVolume - $targetVolume) }}</span>
+                            @endif
+                        @endif
+                    </strong>
+                </div>
+                <div class="summary-item">
+                    <span>Total Honor Terassign</span>
+                    <strong>Rp {{ number_format($totalHonor, 0, ',', '.') }}</strong>
                 </div>
             </div>
         </section>
@@ -98,7 +127,10 @@
             </h2>
             <p class="form-card-sub">
                 Centang mitra, pilih penerima paket data/pulsa (maksimal 1x di bulan {{ $periodeKontrak }}), lalu
-                masukkan volume masing-masing.
+                isi volume masing-masing.
+                @if ($targetVolume !== null)
+                    Total volume seluruh petugas harus pas <b>{{ $fmtVol($targetVolume) }} {{ $penugasan->satuan }}</b>.
+                @endif
             </p>
 
             @if ($mitraTersedia->isEmpty())
@@ -145,6 +177,18 @@
                             </select>
                         @endif
                     </div>
+
+                    @if ($targetVolume !== null)
+                        <div class="vol-quota-bar">
+                            <div class="vol-quota-stats">
+                                <span>Target Tugas: <strong>{{ $fmtVol($targetVolume) }} {{ $penugasan->satuan }}</strong></span>
+                                <span>Terassign: <strong>{{ $fmtVol($assignedVolume) }} {{ $penugasan->satuan }}</strong></span>
+                                <span>Diinput Baru: <strong id="volBaruPreview">0</strong> {{ $penugasan->satuan }}</span>
+                                <span>Total: <strong id="volTotalPreview">{{ $fmtVol($assignedVolume) }}</strong> / {{ $fmtVol($targetVolume) }} {{ $penugasan->satuan }}</span>
+                            </div>
+                            <span class="vol-status-pill kurang" id="volStatusBadge"></span>
+                        </div>
+                    @endif
 
                     <div class="picker">
                         <div class="picker-bar">
@@ -285,6 +329,13 @@
                 </h2>
             </div>
 
+            {{-- Form massal terpisah di luar tabel agar tidak nested dengan form hapus per baris --}}
+            <form method="POST" action="{{ route($routes['petugasUpdateMassal'], $penugasan) }}"
+                id="existingPetugasForm" style="display:none">
+                @csrf
+                @method('PUT')
+            </form>
+
             <div class="table-scroll">
                 <table class="mitra-table assign-petugas-table">
                     <thead>
@@ -346,8 +397,8 @@
                                         </span>
                                     @else
                                         <label class="pulsa-check-label">
-                                            <input type="checkbox" form="volForm_{{ $p->id }}"
-                                                name="paket_data_pulsa" value="1"
+                                            <input type="checkbox" form="existingPetugasForm"
+                                                name="pulsa[{{ $p->id }}]" value="1"
                                                 @checked($p->paket_data_pulsa) @disabled($terkunci)>
                                             <span>{{ $p->paket_data_pulsa ? 'Ya' : 'Tidak' }}</span>
                                         </label>
@@ -357,16 +408,13 @@
                                     @endif
                                 </td>
                                 <td>
-                                    <form method="POST"
-                                        action="{{ route($routes['petugasUpdate'], [$penugasan, $p]) }}"
-                                        id="volForm_{{ $p->id }}" class="inline-vol-form">
-                                        @csrf
-                                        @method('PUT')
-                                        <input type="text" name="volume" value="{{ $volVal }}"
+                                    <div class="inline-vol-form">
+                                        <input type="text" form="existingPetugasForm"
+                                            name="volumes[{{ $p->id }}]" value="{{ $volVal }}"
                                             inputmode="decimal" class="existing-vol-input"
-                                            data-target="honor_{{ $p->id }}" @disabled($terkunci)
-                                            aria-label="Volume {{ $nama }}">
-                                    </form>
+                                            data-target="honor_{{ $p->id }}" data-nama="{{ $nama }}"
+                                            @disabled($terkunci) aria-label="Volume {{ $nama }}">
+                                    </div>
                                 </td>
                                 <td class="honor-cell" id="honor_{{ $p->id }}">
                                     Rp {{ number_format($p->jumlah ?? 0, 0, ',', '.') }}
@@ -396,24 +444,17 @@
                                     @endif
                                 </td>
                                 <td style="white-space:nowrap">
-                                    <div class="aksi-wrap">
-                                        <button type="submit" form="volForm_{{ $p->id }}"
-                                            class="mini-btn save" @disabled($terkunci)>
-                                            Simpan
+                                    <form method="POST"
+                                        action="{{ route($routes['petugasHapus'], [$penugasan, $p]) }}"
+                                        class="hapus-petugas-form" data-nama="{{ $nama }}"
+                                        style="display:inline">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="mini-btn del" @disabled($terkunci)
+                                            title="{{ $terkunci ? 'Tidak bisa dihapus karena honor sudah dibayar atau kontrak sudah diverifikasi' : 'Keluarkan mitra dari tugas ini' }}">
+                                            Keluarkan
                                         </button>
-
-                                        <form method="POST"
-                                            action="{{ route($routes['petugasHapus'], [$penugasan, $p]) }}"
-                                            class="hapus-petugas-form" data-nama="{{ $nama }}"
-                                            style="display:inline">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="mini-btn del" @disabled($terkunci)
-                                                title="{{ $terkunci ? 'Tidak bisa dihapus karena honor sudah dibayar atau kontrak sudah diverifikasi' : 'Keluarkan mitra dari tugas ini' }}">
-                                                Keluarkan
-                                            </button>
-                                        </form>
-                                    </div>
+                                    </form>
                                 </td>
                             </tr>
                         @empty
@@ -427,6 +468,34 @@
                     </tbody>
                 </table>
             </div>
+
+            @if ($totalPetugas > 0)
+                <div id="existingVolError" role="alert" class="form-alert-error form-alert-inline" hidden></div>
+
+                <div class="existing-footer-bar">
+                    <div class="vol-quota-stats">
+                        <span>Total Volume Terdaftar: <strong id="existingTotalVol">{{ $fmtVol($assignedVolume) }}</strong>
+                            @if ($targetVolume !== null)
+                                / {{ $fmtVol($targetVolume) }}
+                            @endif
+                            {{ $penugasan->satuan }}
+                        </span>
+                        @if ($targetVolume !== null)
+                            <span class="vol-status-pill pas" id="existingVolStatus"></span>
+                        @endif
+                    </div>
+
+                    @if ($adaUnlocked)
+                        <button type="submit" form="existingPetugasForm" class="dark-pill-btn">
+                            <span>Simpan Perubahan Petugas</span>
+                            <svg viewBox="0 0 24 24">
+                                <circle cx="12" cy="12" r="9" />
+                                <path d="M8.5 12.5l2.5 2.5 4.5-5" />
+                            </svg>
+                        </button>
+                    @endif
+                </div>
+            @endif
         </section>
     </div>
 
@@ -435,10 +504,31 @@
             (function() {
                 const HARGA_SATUAN = @json($hargaSatuan);
                 const SATUAN = @json($penugasan->satuan);
+                const TARGET_VOL = @json($targetVolume);
+                const EXISTING_VOL = @json($assignedVolume);
                 const token = document.querySelector('meta[name="csrf-token"]')?.content ?? '{{ csrf_token() }}';
 
                 const formatRp = n => 'Rp ' + String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
                 const parseNum = v => parseFloat(String(v || '0').replace(',', '.')) || 0;
+                const fmtVol = n => Number(Number(n).toFixed(2)).toLocaleString('id-ID');
+
+                function updateStatusPill(pillEl, totalSaatIni) {
+                    if (!pillEl || TARGET_VOL === null || TARGET_VOL <= 0) return;
+
+                    const selisih = Math.round((TARGET_VOL - totalSaatIni) * 100) / 100;
+                    pillEl.classList.remove('pas', 'kurang', 'lebih');
+
+                    if (Math.abs(selisih) <= 0.001) {
+                        pillEl.classList.add('pas');
+                        pillEl.textContent = 'Pas (' + fmtVol(totalSaatIni) + ' / ' + fmtVol(TARGET_VOL) + ' ' + SATUAN + ')';
+                    } else if (selisih > 0) {
+                        pillEl.classList.add('kurang');
+                        pillEl.textContent = 'Kurang ' + fmtVol(selisih) + ' ' + SATUAN;
+                    } else {
+                        pillEl.classList.add('lebih');
+                        pillEl.textContent = 'Lebih ' + fmtVol(Math.abs(selisih)) + ' ' + SATUAN;
+                    }
+                }
 
                 /* ===== Picker Assign Baru ===== */
                 const assignForm = document.getElementById('assignForm');
@@ -454,6 +544,9 @@
                     const btnMassal = document.getElementById('terapkanMassal');
                     const warnQuota = document.getElementById('assignQuotaWarn');
                     const errClient = document.getElementById('assignErrorClient');
+                    const volBaruPreview = document.getElementById('volBaruPreview');
+                    const volTotalPreview = document.getElementById('volTotalPreview');
+                    const volStatusBadge = document.getElementById('volStatusBadge');
 
                     function updateRowHonor(row) {
                         const cb = row.querySelector('.assign-check');
@@ -491,6 +584,7 @@
 
                         daftarTerpilih.innerHTML = '';
                         let totalHonor = 0;
+                        let totalVolBaru = 0;
                         const overList = [];
 
                         dipilih.forEach(row => {
@@ -504,6 +598,7 @@
                             const honor = vol > 0 ? Math.round(vol * HARGA_SATUAN) : 0;
                             const dapatPulsa = Boolean(pulsaCb && pulsaCb.checked);
                             totalHonor += honor;
+                            if (vol > 0) totalVolBaru += vol;
 
                             if (batasMitra > 0 && honor > 0 && (honorBulan + honor) > batasMitra) {
                                 overList.push(nama + ' (' + formatRp(honorBulan + honor) + ' / Maks ' + formatRp(
@@ -536,6 +631,11 @@
 
                         totalHonorBaru.textContent = 'Total tambahan honor: ' + formatRp(totalHonor);
                         boxTerpilih.hidden = dipilih.length === 0;
+
+                        if (volBaruPreview) volBaruPreview.textContent = fmtVol(totalVolBaru);
+                        const totalGabung = Math.round((EXISTING_VOL + totalVolBaru) * 100) / 100;
+                        if (volTotalPreview) volTotalPreview.textContent = fmtVol(totalGabung);
+                        updateStatusPill(volStatusBadge, totalGabung);
 
                         if (overList.length > 0) {
                             warnQuota.innerHTML = '<b>Perhatian batas honor:</b> ' +
@@ -634,6 +734,7 @@
                         }
 
                         const kurang = [];
+                        let sumBaru = 0;
                         rows.forEach(r => r.classList.remove('row-invalid'));
 
                         dipilih.forEach(r => {
@@ -641,6 +742,8 @@
                             if (vol <= 0) {
                                 r.classList.add('row-invalid');
                                 kurang.push(r.dataset.nama);
+                            } else {
+                                sumBaru += vol;
                             }
                         });
 
@@ -655,6 +758,22 @@
                             return;
                         }
 
+                        if (TARGET_VOL !== null && TARGET_VOL > 0) {
+                            const totalGabung = Math.round((EXISTING_VOL + sumBaru) * 100) / 100;
+                            const selisih = Math.round((TARGET_VOL - totalGabung) * 100) / 100;
+                            if (Math.abs(selisih) > 0.001) {
+                                e.preventDefault();
+                                const ket = selisih > 0
+                                    ? 'kurang ' + fmtVol(selisih) + ' ' + SATUAN
+                                    : 'lebih ' + fmtVol(Math.abs(selisih)) + ' ' + SATUAN;
+                                errClient.textContent = 'Total volume seluruh petugas (' + fmtVol(totalGabung) + ' ' + SATUAN +
+                                    ') harus sama persis dengan Total Volume tugas (' + fmtVol(TARGET_VOL) + ' ' + SATUAN +
+                                    '). Saat ini ' + ket + '.';
+                                errClient.hidden = false;
+                                return;
+                            }
+                        }
+
                         rows.forEach(r => {
                             if (!r.querySelector('.assign-check').checked) {
                                 r.querySelector('.assign-vol-input').disabled = true;
@@ -665,15 +784,63 @@
                     segarkanTerpilih();
                 }
 
-                /* ===== Preview honor live saat edit volume petugas terdaftar ===== */
-                document.querySelectorAll('.existing-vol-input').forEach(input => {
-                    input.addEventListener('input', () => {
-                        const target = document.getElementById(input.dataset.target);
-                        if (!target) return;
+                /* ===== Preview honor & validasi total volume petugas terdaftar ===== */
+                const existingForm = document.getElementById('existingPetugasForm');
+                const existingInputs = Array.from(document.querySelectorAll('.existing-vol-input'));
+                const existingTotalEl = document.getElementById('existingTotalVol');
+                const existingStatusEl = document.getElementById('existingVolStatus');
+                const existingErrEl = document.getElementById('existingVolError');
+
+                function hitungExistingVol() {
+                    let sum = 0;
+                    existingInputs.forEach(input => {
                         const vol = parseNum(input.value);
-                        target.textContent = formatRp(vol > 0 ? vol * HARGA_SATUAN : 0);
+                        if (vol > 0) sum += vol;
+                        const target = document.getElementById(input.dataset.target);
+                        if (target) target.textContent = formatRp(vol > 0 ? vol * HARGA_SATUAN : 0);
                     });
-                });
+                    sum = Math.round(sum * 100) / 100;
+                    if (existingTotalEl) existingTotalEl.textContent = fmtVol(sum);
+                    updateStatusPill(existingStatusEl, sum);
+                    return sum;
+                }
+
+                existingInputs.forEach(input => input.addEventListener('input', hitungExistingVol));
+                hitungExistingVol();
+
+                if (existingForm) {
+                    existingForm.addEventListener('submit', e => {
+                        if (existingErrEl) existingErrEl.hidden = true;
+
+                        const kosong = existingInputs.filter(i => !i.disabled && parseNum(i.value) <= 0);
+                        if (kosong.length > 0) {
+                            e.preventDefault();
+                            if (existingErrEl) {
+                                existingErrEl.textContent = 'Volume harus lebih dari 0 untuk: ' +
+                                    kosong.map(i => i.dataset.nama).join(', ');
+                                existingErrEl.hidden = false;
+                            }
+                            return;
+                        }
+
+                        const sum = hitungExistingVol();
+                        if (TARGET_VOL !== null && TARGET_VOL > 0) {
+                            const selisih = Math.round((TARGET_VOL - sum) * 100) / 100;
+                            if (Math.abs(selisih) > 0.001) {
+                                e.preventDefault();
+                                const ket = selisih > 0
+                                    ? 'kurang ' + fmtVol(selisih) + ' ' + SATUAN
+                                    : 'lebih ' + fmtVol(Math.abs(selisih)) + ' ' + SATUAN;
+                                if (existingErrEl) {
+                                    existingErrEl.textContent = 'Total volume petugas terdaftar (' + fmtVol(sum) + ' ' + SATUAN +
+                                        ') harus sama persis dengan Total Volume tugas (' + fmtVol(TARGET_VOL) + ' ' + SATUAN +
+                                        '). Saat ini ' + ket + '.';
+                                    existingErrEl.hidden = false;
+                                }
+                            }
+                        }
+                    });
+                }
 
                 /* ===== Toggle pembayaran per mitra ===== */
                 document.querySelectorAll('.bayar-petugas-check').forEach(cb => {
