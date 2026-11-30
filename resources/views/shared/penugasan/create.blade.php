@@ -87,17 +87,26 @@
                             required>
                     </div>
 
-                    <div class="form-group">
+                    <div class="form-group" id="grupTanggalSelesai">
                         <label for="tanggal_selesai">Tanggal Selesai</label>
-                        <input type="date" id="tanggal_selesai" name="tanggal_selesai"
-                            value="{{ old('tanggal_selesai') }}" required>
+                        <div class="date-field-wrap">
+                            <div class="date-warn-popover" id="popTanggalWarn" role="alert" hidden>
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M12 3l10 18H2L12 3zM12 10v4M12 17.5v.01" />
+                                </svg>
+                                <span id="popTanggalWarnTeks"></span>
+                            </div>
+
+                            <input type="date" id="tanggal_selesai" name="tanggal_selesai"
+                                value="{{ old('tanggal_selesai') }}" required>
+                        </div>
                         <small id="errTanggalSelesai" class="field-error" hidden></small>
                     </div>
                 </div>
 
                 <p class="catatan">
-                    Volume dan pemilihan mitra diisi pada halaman <b>Assign Petugas</b> agar masing-masing mitra dapat
-                    memiliki volume yang berbeda. Bulan kontrak mitra akan mengikuti tanggal mulai.
+                    Volume, mitra, serta pemberian paket data/pulsa diisi pada halaman <b>Assign Petugas</b>.
+                    Bulan kontrak mitra akan mengikuti tanggal mulai.
                 </p>
             </section>
 
@@ -139,26 +148,11 @@
                         <input type="text" id="previewRo" value="" readonly tabindex="-1"
                             placeholder="Otomatis terisi dari KRO + Komponen">
                     </div>
-
-                    <div class="form-group full-width">
-                        <label class="cek">
-                            <input type="checkbox" id="paket_data_pulsa" name="paket_data_pulsa" value="1"
-                                @checked(old('paket_data_pulsa'))>
-                            Termasuk paket data / pulsa
-                        </label>
-                    </div>
-
-                    <div class="form-group full-width" id="grupRoPulsa" hidden>
-                        <label for="ro_paket_data_pulsa">RO Paket Data / Pulsa</label>
-                        <select id="ro_paket_data_pulsa" name="ro_paket_data_pulsa">
-                            <option value="">Pilih RO Pulsa</option>
-                            @foreach ($daftarRoPulsa as $opsi)
-                                <option value="{{ $opsi }}" @selected(old('ro_paket_data_pulsa') === $opsi)>{{ $opsi }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
                 </div>
+
+                <p class="catatan">
+                    RO Paket Data / Pulsa pada halaman <b>Assign Petugas</b> akan otomatis terpilih mengikuti KRO di atas.
+                </p>
 
                 <div class="form-navigation">
                     <a href="{{ route($routes['index']) }}" class="outline-btn btn-link">
@@ -194,14 +188,6 @@
                 });
                 harga.value = formatRp(harga.value);
 
-                const pulsa = document.getElementById('paket_data_pulsa');
-                const grupPulsa = document.getElementById('grupRoPulsa');
-                const aturPulsa = () => {
-                    grupPulsa.hidden = !pulsa.checked;
-                };
-                pulsa.addEventListener('change', aturPulsa);
-                aturPulsa();
-
                 const kro = document.getElementById('kro_ro');
                 const komp = document.getElementById('komponen');
                 const previewRo = document.getElementById('previewRo');
@@ -211,6 +197,57 @@
                 kro.addEventListener('change', aturRo);
                 komp.addEventListener('change', aturRo);
                 aturRo();
+
+                const tglMulai = document.getElementById('tanggal_mulai');
+                const tglSelesai = document.getElementById('tanggal_selesai');
+                const grupSelesai = document.getElementById('grupTanggalSelesai');
+                const popWarn = document.getElementById('popTanggalWarn');
+                const popWarnTeks = document.getElementById('popTanggalWarnTeks');
+                const errTanggal = document.getElementById('errTanggalSelesai');
+
+                function aturBatasTanggal() {
+                    const m = tglMulai.value;
+                    const s = tglSelesai.value;
+
+                    if (m) {
+                        const [tahun, bulan] = m.split('-').map(Number);
+                        const akhirBulan = new Date(tahun, bulan, 0).getDate();
+                        const maxStr = `${tahun}-${String(bulan).padStart(2, '0')}-${String(akhirBulan).padStart(2, '0')}`;
+
+                        tglSelesai.min = m;
+                        tglSelesai.max = maxStr;
+                    } else {
+                        tglSelesai.removeAttribute('min');
+                        tglSelesai.removeAttribute('max');
+                    }
+
+                    let pesan = '';
+                    if (m.length === 10 && s.length === 10) {
+                        if (m.slice(0, 7) !== s.slice(0, 7)) {
+                            pesan = 'Tanggal mulai dan tanggal selesai tidak boleh berada di bulan yang berbeda.';
+                        } else if (s < m) {
+                            pesan = 'Tanggal selesai tidak boleh sebelum tanggal mulai.';
+                        }
+                    }
+
+                    tglSelesai.setCustomValidity(pesan);
+                    grupSelesai?.classList.toggle('date-invalid', Boolean(pesan));
+
+                    if (popWarn && popWarnTeks) {
+                        popWarnTeks.textContent = pesan;
+                        popWarn.hidden = !pesan;
+                    }
+                    if (errTanggal) {
+                        errTanggal.textContent = pesan;
+                        errTanggal.hidden = !pesan;
+                    }
+                }
+
+                tglMulai.addEventListener('change', aturBatasTanggal);
+                tglMulai.addEventListener('input', aturBatasTanggal);
+                tglSelesai.addEventListener('change', aturBatasTanggal);
+                tglSelesai.addEventListener('input', aturBatasTanggal);
+                aturBatasTanggal();
             })();
         </script>
     @endpush
