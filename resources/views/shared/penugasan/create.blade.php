@@ -82,6 +82,17 @@
                     </div>
 
                     <div class="form-group">
+                        <label for="total_volume">Total Volume Tugas</label>
+                        <input type="text" id="total_volume" name="total_volume" value="{{ old('total_volume') }}"
+                            inputmode="decimal" placeholder="Contoh: 100" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="previewTotalHonor">Estimasi Total Honor Tugas</label>
+                        <input type="text" id="previewTotalHonor" value="Rp 0" readonly tabindex="-1">
+                    </div>
+
+                    <div class="form-group">
                         <label for="tanggal_mulai">Tanggal Mulai</label>
                         <input type="date" id="tanggal_mulai" name="tanggal_mulai" value="{{ old('tanggal_mulai') }}"
                             required>
@@ -105,8 +116,8 @@
                 </div>
 
                 <p class="catatan">
-                    Volume, mitra, serta pemberian paket data/pulsa diisi pada halaman <b>Assign Petugas</b>.
-                    Bulan kontrak mitra akan mengikuti tanggal mulai.
+                    Pembagian volume ke masing-masing mitra dan pemberian pulsa dilakukan pada halaman
+                    <b>Assign Petugas</b> (jumlah volume seluruh petugas harus sama persis dengan <b>Total Volume Tugas</b>).
                 </p>
             </section>
 
@@ -181,12 +192,23 @@
         <script>
             (function() {
                 const harga = document.getElementById('harga_satuan');
+                const totalVol = document.getElementById('total_volume');
+                const previewTotalHonor = document.getElementById('previewTotalHonor');
                 const formatRp = v => v.replace(/\D/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+                function hitungEstimasi() {
+                    const v = parseFloat((totalVol.value || '0').replace(',', '.')) || 0;
+                    const h = parseInt(harga.value.replace(/\D/g, ''), 10) || 0;
+                    previewTotalHonor.value = 'Rp ' + formatRp(String(Math.round(v * h)));
+                }
 
                 harga.addEventListener('input', () => {
                     harga.value = formatRp(harga.value);
+                    hitungEstimasi();
                 });
+                totalVol.addEventListener('input', hitungEstimasi);
                 harga.value = formatRp(harga.value);
+                hitungEstimasi();
 
                 const kro = document.getElementById('kro_ro');
                 const komp = document.getElementById('komponen');

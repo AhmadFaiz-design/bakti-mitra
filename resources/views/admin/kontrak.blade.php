@@ -92,7 +92,7 @@
                 <svg>
                     <use href="#i-search" />
                 </svg>
-                <input type="search" name="q" value="{{ $q }}"
+                <input id="searchKontrak" type="search" name="q" value="{{ $q }}"
                     placeholder="Cari nama mitra, Sobat ID, atau nomor kontrak..." autocomplete="off">
             </label>
         </form>
@@ -661,6 +661,51 @@
         @push('scripts')
             <script>
                 (function() {
+
+                    /* ===== Pencarian otomatis tanpa perlu menekan Enter ===== */
+                    const searchInput = document.getElementById('searchKontrak');
+                    if (searchInput && searchInput.form) {
+                        const searchForm = searchInput.form;
+                        const nilaiAwal = searchInput.value.trim();
+                        const KUNCI_FOKUS = 'fokus_search_kontrak';
+                        let searchTimer = null;
+
+                        // Kembalikan fokus & kursor ke ujung teks setelah halaman reload
+                        try {
+                            if (sessionStorage.getItem(KUNCI_FOKUS) === '1') {
+                                sessionStorage.removeItem(KUNCI_FOKUS);
+                                searchInput.focus({
+                                    preventScroll: true
+                                });
+                                const len = searchInput.value.length;
+                                searchInput.setSelectionRange(len, len);
+                            }
+                        } catch (e) {}
+
+                        function kirimPencarian() {
+                            clearTimeout(searchTimer);
+                            if (searchInput.value.trim() === nilaiAwal) return;
+
+                            try {
+                                sessionStorage.setItem(KUNCI_FOKUS, '1');
+                            } catch (e) {}
+                            searchForm.submit();
+                        }
+
+                        searchInput.addEventListener('input', () => {
+                            clearTimeout(searchTimer);
+                            const jeda = searchInput.value.trim() === '' ? 150 : 450;
+                            searchTimer = setTimeout(kirimPencarian, jeda);
+                        });
+
+                        searchForm.addEventListener('submit', () => {
+                            clearTimeout(searchTimer);
+                            try {
+                                sessionStorage.setItem(KUNCI_FOKUS, '1');
+                            } catch (e) {}
+                        });
+                    }
+
                     const token = document.querySelector('meta[name="csrf-token"]')?.content ?? '{{ csrf_token() }}';
                     const overlay = document.getElementById('kontrakOverlay');
                     const genModal = document.getElementById('generateModal');

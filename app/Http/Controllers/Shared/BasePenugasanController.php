@@ -138,7 +138,7 @@ abstract class BasePenugasanController extends Controller
             ])
             ->withCount('pekerjaan')
             ->withCount(['pekerjaan as pekerjaan_dibayar_count' => fn($p) => $p->where('honor_dibayar', true)])
-            ->withSum('pekerjaan as total_volume', 'volume')
+            ->withSum('pekerjaan as assigned_volume', 'volume')
             ->withSum('pekerjaan as total_honor', 'jumlah')
             ->latest('id')
             ->paginate($perPage)
@@ -213,7 +213,7 @@ abstract class BasePenugasanController extends Controller
     /** Simpan tugas induk baru */
     public function store(Request $request)
     {
-        $this->rapikanHarga($request);
+        $this->rapikanInput($request);
         $data = $request->validate($this->aturanTugas(), $this->pesanTugas());
 
         $koordinatorId = $this->bisaPilihKoordinator
@@ -227,6 +227,7 @@ abstract class BasePenugasanController extends Controller
                 'koordinator_id'      => $koordinatorId,
                 'uraian_pekerjaan'    => $data['uraian_pekerjaan'],
                 'sebagai'             => $data['sebagai'],
+                'total_volume'        => (float) $data['total_volume'],
                 'ro'                  => $ro,
                 'kro_ro'              => $data['kro_ro'] ?? null,
                 'komponen'            => $data['komponen'] ?? null,
@@ -516,7 +517,28 @@ abstract class BasePenugasanController extends Controller
 
                     $dibuat++;
                 }
+
+                // === TARUH DI SINI (masih di dalam DB::transaction, setelah foreach selesai) ===
+                if ($dibuat > 0 && $penugasan->total_volume !== null && (float) $penugasan->total_volume > 0) {
+                    $targetVol = round((float) $penugasan->total_volume, 2);
+                    $finalVol  = round((float) $penugasan->pekerjaan()->sum('volume'), 2);
+
+                    if (abs($finalVol - $targetVol) > 0.001) {
+                        $selisih = round(abs($targetVol - $finalVol), 2);
+                        $ket     = $finalVol < $targetVol
+                            ? 'kurang ' . $this->fmtVol($selisih) . ' ' . $penugasan->satuan
+                            : 'lebih ' . $this->fmtVol($selisih) . ' ' . $penugasan->satuan;
+
+                        throw ValidationException::withMessages([
+                            'volumes' => 'Total volume seluruh petugas (' . $this->fmtVol($finalVol) . ' ' . $penugasan->satuan
+                                . ') harus sama persis dengan Total Volume tugas (' . $this->fmtVol($targetVol) . ' ' . $penugasan->satuan
+                                . '). Saat ini ' . $ket . '.',
+                        ]);
+                    }
+                }
             });
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (\Throwable $e) {
             report($e);
 
@@ -650,9 +672,18 @@ abstract class BasePenugasanController extends Controller
             $this->bersihkanKontrakKosong($kontrak);
         });
 
+        $sisaText = '';
+        if ($penugasan->total_volume !== null && (float) $penugasan->total_volume > 0) {
+            $terassign = round((float) $penugasan->pekerjaan()->sum('volume'), 2);
+            $sisa      = round(max(0, (float) $penugasan->total_volume - $terassign), 2);
+            if ($sisa > 0) {
+                $sisaText = ' Sisa volume yang perlu diisi kembali: ' . $this->fmtVol($sisa) . ' ' . $penugasan->satuan . '.';
+            }
+        }
+
         return redirect()
             ->route($this->routeMap()['assign'], $penugasan)
-            ->with('sukses', $nama . ' berhasil dikeluarkan dari tugas.');
+            ->with('sukses', $nama . ' berhasil dikeluarkan dari tugas.' . $sisaText);
     }
 
     /** Toggle bayar honor untuk 1 mitra (hanya jika $bisaKelolaBayar = true) */
@@ -734,7 +765,7 @@ abstract class BasePenugasanController extends Controller
             return redirect()->route($this->indexRoute)->with('gagal', $alasan);
         }
 
-        $this->rapikanHarga($request);
+        $this->rapikanInput($request);
         $data = $request->validate($this->aturanTugas(), $this->pesanTugas());
 
         $koordinatorId = $this->bisaPilihKoordinator
@@ -752,6 +783,7 @@ abstract class BasePenugasanController extends Controller
                     'koordinator_id'      => $koordinatorId,
                     'uraian_pekerjaan'    => $data['uraian_pekerjaan'],
                     'sebagai'             => $data['sebagai'],
+                    'total_volume'        => (float) $data['total_volume'],
                     'ro'                  => $ro,
                     'kro_ro'              => $data['kro_ro'] ?? null,
                     'komponen'            => $data['komponen'] ?? null,
@@ -830,9 +862,17 @@ abstract class BasePenugasanController extends Controller
                 ->with('gagal', 'Gagal menyimpan perubahan: ' . $e->getMessage());
         }
 
-        return redirect()
-            ->route($this->indexRoute)
-            ->with('sukses', 'Tugas "' . $data['uraian_pekerjaan'] . '" berhasil diperbarui.');
+        $assignedVol = round((float) $penugasan->pekerjaan()->sum('volume'), 2);
+        $targetVol   = round((float) $data['total_volume'], 2);
+        $pesan       = 'Tugas "' . $data['uraian_pekerjaan'] . '" berhasil diperbarui.';
+
+        if ($assignedVol > 0 && abs($assignedVol - $targetVol) > 0.001) {
+            $pesan .= ' Perhatian: volume terassign saat ini (' . $this->fmtVol($assignedVol) . ' ' . $data['satuan']
+                . ') belum sama dengan Total Volume baru (' . $this->fmtVol($targetVol) . ' ' . $data['satuan']
+                . '). Silakan sesuaikan di Assign Petugas.';
+        }
+
+        return redirect()->route($this->indexRoute)->with('sukses', $pesan);
     }
 
     /** Hapus 1 tugas beserta seluruh penugasan mitranya */
@@ -1209,12 +1249,18 @@ abstract class BasePenugasanController extends Controller
             'assign'         => $this->routePrefix . '.penugasan.assign',
             'assignSimpan'   => $this->routePrefix . '.penugasan.assign.simpan',
             'petugasUpdate'  => $this->routePrefix . '.penugasan.petugas.update',
+            'petugasUpdateMassal' => $this->routePrefix . '.penugasan.petugas.update-massal',
             'petugasHapus'   => $this->routePrefix . '.penugasan.petugas.hapus',
             'pekerjaanBayar' => $this->routePrefix . '.penugasan.pekerjaan.bayar',
             'export'         => $this->routePrefix . '.penugasan.export',
             'bayarMassal'    => $this->routePrefix . '.penugasan.bayar-massal',
             'hapusMassal'    => $this->routePrefix . '.penugasan.hapus-massal',
         ];
+    }
+
+    private function fmtVol(float $v): string
+    {
+        return rtrim(rtrim(number_format($v, 2, ',', '.'), '0'), ',') ?: '0';
     }
 
     protected function sharedData(): array
@@ -1243,11 +1289,17 @@ abstract class BasePenugasanController extends Controller
             ->get(['id', 'name', 'username']);
     }
 
-    private function rapikanHarga(Request $request): void
+    private function rapikanInput(Request $request): void
     {
-        $request->merge([
+        $merge = [
             'harga_satuan' => preg_replace('/\D/', '', (string) $request->input('harga_satuan')),
-        ]);
+        ];
+
+        if ($request->has('total_volume')) {
+            $merge['total_volume'] = str_replace(',', '.', trim((string) $request->input('total_volume')));
+        }
+
+        $request->merge($merge);
     }
 
     private function gabungRo(array $data): ?string
@@ -1295,6 +1347,7 @@ abstract class BasePenugasanController extends Controller
         $aturan = [
             'uraian_pekerjaan' => 'required|string|max:255',
             'sebagai'          => ['required', Rule::in(['Pengolah', 'Pendata'])],
+            'total_volume'     => 'required|numeric|gt:0|max:99999999',
             'kro_ro'           => ['nullable', 'required_with:komponen', Rule::in(config('penugasan.kro'))],
             'komponen'         => ['nullable', 'required_with:kro_ro', Rule::in(config('penugasan.komponen'))],
             'satuan'           => ['required', Rule::in(config('penugasan.satuan'))],
@@ -1335,12 +1388,156 @@ abstract class BasePenugasanController extends Controller
         return $aturan;
     }
 
+    /** Simpan perubahan volume & pulsa semua petugas terdaftar sekaligus (memastikan total volume tetap pas) */
+    public function updatePetugasMassal(Request $request, Penugasan $penugasan)
+    {
+        $this->otorisasiTugas($penugasan);
+
+        $daftarPekerjaan = $penugasan->pekerjaan()
+            ->with('kontrak.mitra.user')
+            ->orderBy('id')
+            ->get();
+
+        if ($daftarPekerjaan->isEmpty()) {
+            return back()->with('gagal', 'Belum ada petugas pada tugas ini.');
+        }
+
+        $volumesInput = collect((array) $request->input('volumes', []))
+            ->map(fn($v) => is_string($v) ? str_replace(',', '.', trim($v)) : $v)
+            ->all();
+
+        $pulsaInput = array_map('intval', array_keys((array) $request->input('pulsa', [])));
+        $roPulsaOtomatis = $this->resolveRoPulsa($penugasan->kro_ro);
+
+        $errors = [];
+        foreach ($daftarPekerjaan as $p) {
+            if ($this->alasanTerkunci($p, 'diubah')) {
+                continue;
+            }
+            $vol = $volumesInput[$p->id] ?? null;
+            if ($vol === null || $vol === '' || !is_numeric($vol) || (float) $vol <= 0 || (float) $vol > 99999999) {
+                $nama = $p->kontrak?->mitra?->user?->name ?? ('petugas #' . $p->id);
+                $errors["volumes.{$p->id}"] = 'Volume untuk ' . $nama . ' wajib berupa angka lebih dari 0.';
+            }
+        }
+        if ($errors) {
+            throw ValidationException::withMessages($errors);
+        }
+
+        $pulsaDitolak = [];
+        $lewatBatas   = [];
+
+        try {
+            DB::transaction(function () use (
+                $penugasan,
+                $daftarPekerjaan,
+                $volumesInput,
+                $pulsaInput,
+                $roPulsaOtomatis,
+                &$pulsaDitolak,
+                &$lewatBatas
+            ) {
+                foreach ($daftarPekerjaan as $p) {
+                    if ($this->alasanTerkunci($p, 'diubah')) {
+                        continue;
+                    }
+
+                    $kontrak    = $p->kontrak;
+                    $mitra      = $kontrak?->mitra;
+                    $nama       = $mitra?->user?->name ?? 'mitra';
+                    $vol        = (float) $volumesInput[$p->id];
+                    $jumlah     = (int) round($vol * (int) $p->harga_satuan);
+                    $mintaPulsa = in_array((int) $p->id, $pulsaInput, true);
+                    $beriPulsa  = $mintaPulsa;
+
+                    if ($mintaPulsa && $kontrak) {
+                        $sudahDiTugasLain = $kontrak->pekerjaan()
+                            ->where('paket_data_pulsa', true)
+                            ->where('id', '!=', $p->id)
+                            ->exists();
+
+                        if ($sudahDiTugasLain) {
+                            $beriPulsa      = false;
+                            $pulsaDitolak[] = $nama;
+                        }
+                    }
+
+                    $roPulsa = $beriPulsa
+                        ? ($roPulsaOtomatis ?: $p->ro_paket_data_pulsa)
+                        : null;
+
+                    $p->update([
+                        'volume'              => $vol,
+                        'jumlah'              => $jumlah,
+                        'paket_data_pulsa'    => $beriPulsa,
+                        'ro_paket_data_pulsa' => $roPulsa,
+                    ]);
+                }
+
+                if ($penugasan->total_volume !== null && (float) $penugasan->total_volume > 0) {
+                    $targetVol = round((float) $penugasan->total_volume, 2);
+                    $finalVol  = round((float) $penugasan->pekerjaan()->sum('volume'), 2);
+
+                    if (abs($finalVol - $targetVol) > 0.001) {
+                        $selisih = round(abs($targetVol - $finalVol), 2);
+                        $ket     = $finalVol < $targetVol
+                            ? 'kurang ' . $this->fmtVol($selisih) . ' ' . $penugasan->satuan
+                            : 'lebih ' . $this->fmtVol($selisih) . ' ' . $penugasan->satuan;
+
+                        throw ValidationException::withMessages([
+                            'volumes' => 'Total volume seluruh petugas (' . $this->fmtVol($finalVol) . ' ' . $penugasan->satuan
+                                . ') harus sama persis dengan Total Volume tugas (' . $this->fmtVol($targetVol) . ' ' . $penugasan->satuan
+                                . '). Saat ini ' . $ket . '.',
+                        ]);
+                    }
+                }
+
+                // Cek peringatan batas honor setelah update
+                foreach ($daftarPekerjaan->groupBy('kontrak_id') as $kontrakGroup) {
+                    $k = $kontrakGroup->first()->kontrak;
+                    $m = $k?->mitra;
+                    if (!$k || !$m) {
+                        continue;
+                    }
+                    $peranAda   = $k->pekerjaan()->whereNotNull('sebagai')->pluck('sebagai')->all();
+                    $batasMitra = BatasHonor::untukMitra($m->wilayah, $peranAda ?: [$penugasan->sebagai]);
+                    $totalBulan = (int) $k->pekerjaan()->sum('jumlah');
+
+                    if ($batasMitra > 0 && $totalBulan > $batasMitra) {
+                        $lewatBatas[] = ($m->user?->name ?? 'Mitra') . ' (Maks Rp ' . number_format($batasMitra, 0, ',', '.') . ')';
+                    }
+                }
+            });
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return back()->with('gagal', 'Gagal menyimpan perubahan: ' . $e->getMessage());
+        }
+
+        $pesan = 'Pembagian volume & pulsa petugas berhasil disimpan.';
+        if ($pulsaDitolak) {
+            $pesan .= ' Pulsa dilewati untuk ' . implode(', ', $pulsaDitolak) . ' karena sudah mendapat pulsa di tugas lain bulan ini.';
+        }
+        if ($lewatBatas) {
+            $pesan .= ' Perhatian: total honor bulan ini melebihi batas untuk ' . implode(', ', $lewatBatas) . '.';
+        }
+
+        return redirect()
+            ->route($this->routeMap()['assign'], $penugasan)
+            ->with('sukses', $pesan);
+    }
+
     private function pesanTugas(): array
     {
         return [
             'uraian_pekerjaan.required'      => 'Uraian pekerjaan wajib diisi.',
             'sebagai.required'               => 'Pilih peran tugas (Pengolah atau Pendata).',
             'sebagai.in'                     => 'Pilihan peran tidak valid.',
+            'total_volume.required'          => 'Total volume tugas wajib diisi.',
+            'total_volume.numeric'           => 'Total volume tugas harus berupa angka.',
+            'total_volume.gt'                => 'Total volume tugas harus lebih dari 0.',
             'koordinator_id.required'        => 'Pilih koordinator yang memegang tugas.',
             'koordinator_id.exists'          => 'Koordinator yang dipilih tidak valid atau tidak aktif.',
             'kro_ro.in'                      => 'Pilihan KRO tidak valid.',
