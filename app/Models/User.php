@@ -35,4 +35,9 @@ class User extends Authenticatable
     {
         return $this->hasOne(Mitra::class);
     }
+
+    public function profilKoordinator()
+    {
+        return $this->hasOne(Koordinator::class, 'user_id');
+    }
 }
