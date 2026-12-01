@@ -6132,3 +6132,75 @@ main:has(.bulk-dock-wrap:not([hidden])) .table-card {
     padding-top: 14px;
     border-top: 1px solid #E5E7EB;
 }
+
+/* ========================================
+   REFERENSI PENUGASAN (KHUSUS PPK)
+======================================== */
+.ref-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.ref-tab {
+    display: inline-flex;
+    align-items: center;
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid #D5D0E5;
+    background: var(--white);
+    color: var(--muted);
+    font: 500 12px 'Poppins', sans-serif;
+    text-decoration: none;
+    transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+
+.ref-tab:hover {
+    background: var(--bg);
+    border-color: var(--primary);
+    color: var(--ink);
+}
+
+.ref-tab.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--white);
+    font-weight: 600;
+}
+
+.ref-table th:first-child,
+.ref-table td:first-child {
+    width: 46px;
+    padding-left: 10px;
+    padding-right: 10px;
+}
+
+.jenis-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.jenis-badge.kro {
+    background: #F8EFD4;
+    color: #7A5404;
+}
+
+.jenis-badge.komponen {
+    background: #EBE6FF;
+    color: #3D2B9C;
+}
+
+.jenis-badge.satuan {
+    background: #DCFCE7;
+    color: #166534;
+}
+
+.jenis-badge.ro_pulsa {
+    background: #E0F2FE;
+    color: #075985;
+}

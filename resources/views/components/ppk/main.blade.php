@@ -140,6 +140,12 @@
                         <use href="#i-doc" />
                     </svg><span class="label">Kontrak Mitra</span>
                 </x-admin.list-sidebar>
+
+                <x-admin.list-sidebar :href="route('ppk.referensi')" title="Referensi Tugas" :active="request()->routeIs('ppk.referensi*')">
+                    <svg>
+                        <use href="#i-briefcase" />
+                    </svg><span class="label">Referensi Tugas</span>
+                </x-admin.list-sidebar>
             </nav>
 
             @php

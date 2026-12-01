@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use App\Models\ReferensiPenugasan;
 
 abstract class BasePenugasanController extends Controller
 {
@@ -204,9 +205,9 @@ abstract class BasePenugasanController extends Controller
     {
         return view('shared.penugasan.create', $this->sharedData() + [
             'koordinator'    => $this->bisaPilihKoordinator ? $this->daftarKoordinator() : collect(),
-            'daftarKro'      => config('penugasan.kro'),
-            'daftarKomponen' => config('penugasan.komponen'),
-            'daftarSatuan'   => config('penugasan.satuan'),
+            'daftarKro'      => ReferensiPenugasan::daftar('kro'),
+            'daftarKomponen' => ReferensiPenugasan::daftar('komponen'),
+            'daftarSatuan'   => ReferensiPenugasan::daftar('satuan'),
         ]);
     }
 
@@ -347,7 +348,7 @@ abstract class BasePenugasanController extends Controller
         }
 
         $roPulsaOtomatis = $this->resolveRoPulsa($penugasan->kro_ro);
-        $daftarRoPulsa   = config('penugasan.ro_pulsa', []);
+        $daftarRoPulsa = ReferensiPenugasan::daftar('ro_pulsa');
 
         return view('shared.penugasan.assign', $this->sharedData() + compact(
             'penugasan',
@@ -380,7 +381,7 @@ abstract class BasePenugasanController extends Controller
                 'volumes'             => 'required|array',
                 'pulsa_mitra_id'      => 'nullable|array',
                 'pulsa_mitra_id.*'    => 'integer|exists:mitra,id',
-                'ro_paket_data_pulsa' => ['nullable', Rule::in(config('penugasan.ro_pulsa', []))],
+                'ro_paket_data_pulsa' => ['nullable', Rule::in(ReferensiPenugasan::daftar('ro_pulsa'))],
             ],
             [
                 'mitra_id.required'       => 'Pilih minimal satu mitra yang akan ditugaskan.',
@@ -599,7 +600,7 @@ abstract class BasePenugasanController extends Controller
         $data = $request->validate([
             'volume'              => 'required|numeric|gt:0|max:99999999',
             'paket_data_pulsa'    => 'nullable|boolean',
-            'ro_paket_data_pulsa' => ['nullable', Rule::in(config('penugasan.ro_pulsa', []))],
+            'ro_paket_data_pulsa' => ['nullable', Rule::in(ReferensiPenugasan::daftar('ro_pulsa'))],
         ], [
             'volume.required' => 'Volume wajib diisi.',
             'volume.numeric'  => 'Volume harus berupa angka.',
@@ -749,9 +750,9 @@ abstract class BasePenugasanController extends Controller
         return view('shared.penugasan.edit', $this->sharedData() + [
             'penugasan'      => $penugasan,
             'koordinator'    => $this->bisaPilihKoordinator ? $this->daftarKoordinator() : collect(),
-            'daftarKro'      => config('penugasan.kro'),
-            'daftarKomponen' => config('penugasan.komponen'),
-            'daftarSatuan'   => config('penugasan.satuan'),
+            'daftarKro'      => ReferensiPenugasan::daftarUntukEdit('kro', $penugasan->kro_ro),
+            'daftarKomponen' => ReferensiPenugasan::daftarUntukEdit('komponen', $penugasan->komponen),
+            'daftarSatuan'   => ReferensiPenugasan::daftarUntukEdit('satuan', $penugasan->satuan),
         ]);
     }
 
@@ -766,7 +767,7 @@ abstract class BasePenugasanController extends Controller
         }
 
         $this->rapikanInput($request);
-        $data = $request->validate($this->aturanTugas(), $this->pesanTugas());
+        $data = $request->validate($this->aturanTugas($penugasan), $this->pesanTugas());
 
         $koordinatorId = $this->bisaPilihKoordinator
             ? (int) $data['koordinator_id']
@@ -1193,7 +1194,7 @@ abstract class BasePenugasanController extends Controller
             return (string) $map[$kro];
         }
 
-        $daftar = (array) config('penugasan.ro_pulsa', []);
+        $daftar = ReferensiPenugasan::daftar('ro_pulsa');
         foreach ($daftar as $roPulsa) {
             if (str_starts_with((string) $roPulsa, $kro . '.') || str_contains((string) $roPulsa, $kro)) {
                 return (string) $roPulsa;
@@ -1342,15 +1343,18 @@ abstract class BasePenugasanController extends Controller
         return null;
     }
 
-    private function aturanTugas(): array
+    private function aturanTugas(?Penugasan $penugasan = null): array
     {
+        $daftarKro      = ReferensiPenugasan::daftarUntukEdit('kro', $penugasan?->kro_ro);
+        $daftarKomponen = ReferensiPenugasan::daftarUntukEdit('komponen', $penugasan?->komponen);
+        $daftarSatuan   = ReferensiPenugasan::daftarUntukEdit('satuan', $penugasan?->satuan);
+
         $aturan = [
             'uraian_pekerjaan' => 'required|string|max:255',
             'sebagai'          => ['required', Rule::in(['Pengolah', 'Pendata'])],
-            'total_volume'     => 'required|numeric|gt:0|max:99999999',
-            'kro_ro'           => ['nullable', 'required_with:komponen', Rule::in(config('penugasan.kro'))],
-            'komponen'         => ['nullable', 'required_with:kro_ro', Rule::in(config('penugasan.komponen'))],
-            'satuan'           => ['required', Rule::in(config('penugasan.satuan'))],
+            'kro_ro'           => ['nullable', 'required_with:komponen', Rule::in($daftarKro)],
+            'komponen'         => ['nullable', 'required_with:kro_ro', Rule::in($daftarKomponen)],
+            'satuan'           => ['required', Rule::in($daftarSatuan)],
             'harga_satuan'     => 'required|integer|min:1',
             'tanggal_mulai'    => 'required|date',
             'tanggal_selesai'  => [
