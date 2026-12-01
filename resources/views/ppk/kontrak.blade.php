@@ -494,53 +494,7 @@
         </div>
 
         {{-- MODAL EXPORT KONTRAK --}}
-        <div class="export-modal" id="exportModal" role="dialog" aria-modal="true" aria-labelledby="exportTitle"
-            aria-hidden="true">
-            <form method="GET" action="{{ Route::has('ppk.kontrak.export') ? route('ppk.kontrak.export') : '#' }}"
-                id="exportForm">
-                <input type="hidden" name="q" value="{{ $q }}">
-                <input type="hidden" name="status" value="{{ $status }}">
-                {!! $hiddenFilter !!}
-
-                <h2 id="exportTitle" class="export-title">Export Kontrak Mitra</h2>
-                <p class="export-sub">Data kontrak yang diexport berdasarkan hasil filter</p>
-
-                <div class="export-options">
-                    <label class="export-option">
-                        <input type="radio" name="format" value="csv" checked>
-                        <svg class="export-icon" viewBox="0 0 32 32">
-                            <path d="M8 3h11l7 7v19H8zM19 3v7h7" />
-                            <text x="16" y="25" text-anchor="middle" font-size="7" font-weight="600"
-                                fill="currentColor" stroke="none">CSV</text>
-                        </svg>
-                        <span class="export-text">
-                            <strong>CSV</strong>
-                            <small>Dokumen diekspor dengan format CSV</small>
-                        </span>
-                        <span class="export-radio"></span>
-                    </label>
-
-                    <label class="export-option">
-                        <input type="radio" name="format" value="pdf">
-                        <svg class="export-icon" viewBox="0 0 32 32">
-                            <path d="M8 3h11l7 7v19H8zM19 3v7h7" />
-                            <text x="16" y="25" text-anchor="middle" font-size="7" font-weight="600"
-                                fill="currentColor" stroke="none">PDF</text>
-                        </svg>
-                        <span class="export-text">
-                            <strong>PDF</strong>
-                            <small>Dokumen diekspor dengan format PDF</small>
-                        </span>
-                        <span class="export-radio"></span>
-                    </label>
-                </div>
-
-                <div class="export-footer">
-                    <button type="button" class="btn-cancel" id="exportCancel">Cancel</button>
-                    <button type="submit" class="btn-apply">Download</button>
-                </div>
-            </form>
-        </div>
+        <div class="modal-overlay" id="exportOverlay"></div>
 
         {{-- PANEL FILTER --}}
         <div class="filter-overlay" id="filterOverlay"></div>

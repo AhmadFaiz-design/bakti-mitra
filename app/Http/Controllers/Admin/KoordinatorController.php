@@ -55,6 +55,34 @@ class KoordinatorController extends Controller
             ->groupBy('koordinator_id')
             ->map(fn($rows) => $rows->pluck('uraian_pekerjaan')->values()->all());
 
+        $mitraPerKoordinator = DB::table('kontrak_pekerjaan as kp')
+            ->join('kontrak as k', 'k.id', '=', 'kp.kontrak_id')
+            ->join('mitra as m', 'm.id', '=', 'k.mitra_id')
+            ->join('users as u', 'u.id', '=', 'm.user_id')
+            ->whereIn('kp.koordinator_id', $daftarKoordinator->pluck('id'))
+            ->when(
+                preg_match('/^(\d{4})-(0[1-9]|1[0-2])$/', (string) $request->query('bulan', ''), $mm),
+                fn($q) => $q->where('k.periode_tahun', (int) $mm[1])->where('k.periode_bulan', (int) $mm[2])
+            )
+            ->select('kp.koordinator_id', 'u.name')
+            ->distinct()
+            ->orderBy('u.name')
+            ->get()
+            ->groupBy('koordinator_id')
+            ->map(fn($rows) => $rows->pluck('name')->values()->all());
+
+        $mulaiPerKoordinator = DB::table('kontrak_pekerjaan as kp')
+            ->join('kontrak as k', 'k.id', '=', 'kp.kontrak_id')
+            ->whereIn('kp.koordinator_id', $daftarKoordinator->pluck('id'))
+            ->whereNotNull('kp.tanggal_mulai')
+            ->when(
+                preg_match('/^(\d{4})-(0[1-9]|1[0-2])$/', (string) $request->query('bulan', ''), $mm),
+                fn($q) => $q->where('k.periode_tahun', (int) $mm[1])->where('k.periode_bulan', (int) $mm[2])
+            )
+            ->groupBy('kp.koordinator_id')
+            ->selectRaw('kp.koordinator_id, MIN(kp.tanggal_mulai) as awal_mulai')
+            ->pluck('awal_mulai', 'kp.koordinator_id');
+            
         // Daftar pilihan bulan di dalam panel Filter
         $sekarang   = now();
         $kunciBulan = DB::table('kontrak')
@@ -147,7 +175,8 @@ class KoordinatorController extends Controller
             'bulan',
             'status',
             'sort',
-            'q'
+            'q',
+            'mitraPerKoordinator'
         ));
     }
 

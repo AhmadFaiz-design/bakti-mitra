@@ -1802,130 +1802,499 @@ a.page-btn:hover {
 }
 
 /* ========================================
-   POPOVER AKSI MITRA
+   POPOVER AKSI (Mitra, Koor, Penugasan, Kontrak)
 ======================================== */
 
 .mitra-popover {
     position: fixed;
     z-index: 100;
     display: none;
-    width: 330px;
+    width: 356px;
     max-width: calc(100vw - 16px);
-    padding: 22px 20px;
-    border-radius: 24px;
+    padding: 8px 8px 10px;
+    border-radius: 26px;
     background: var(--white);
     color: var(--ink);
-    box-shadow: 0 12px 32px rgba(31, 26, 61, .18);
-    border: 1px solid var(--muted 0.8);
+    box-shadow: 0 18px 44px rgba(31, 26, 61, .18);
+    border: 1px solid var(--border);
 }
 
 .mitra-popover.open {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 10px;
+    animation: popFadeIn .16s ease;
 }
 
-.pop-field {
+@keyframes popFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(4px) scale(.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.pop-hero-card {
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    min-width: 0;
-}
-
-.pop-label {
-    font-size: 12px;
-    font-weight: 400;
-    color: var(--muted);
-}
-
-.pop-name {
-    font-size: 14px;
-    font-weight: 600;
-}
-
-.pop-value {
-    font-size: 14px;
-    font-weight: 600;
-    white-space: nowrap;
-}
-
-.pop-row {
-    display: flex;
-    gap: 32px;
-}
-
-.pop-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 4px;
-}
-
-.pop-chip {
-    padding: 8px 14px;
-    border-radius: 12px;
-    background: var(--tint);
-    font-size: 12px;
-    font-weight: 500;
-}
-
-.pop-empty {
-    font-size: 12px;
-    color: var(--muted);
-}
-
-.pop-actions {
-    display: flex;
-    gap: 10px;
-    margin-top: 4px;
-}
-
-.pop-btn {
-    flex: 1;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 11px 10px;
-    border: 0;
-    border-radius: 10px;
-    /* background: var(--white);
-    color: var(--ink); */
-    font: 500 12px 'Poppins', sans-serif;
-    white-space: nowrap;
-    cursor: pointer;
-    transition: .15s ease;
-}
-
-.pop-btn-edit {
-    background: var(--primary);
+    gap: 12px;
+    padding: 16px 18px;
+    border-radius: 20px;
+    background: linear-gradient(145deg, #1E183D 0%, #3F3379 48%, #7C6BED 100%);
     color: var(--white);
 }
 
-.pop-btn-del {
-    background: #FDE8E9;
-    color: #E5484D;
+.pop-hero-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
 }
 
-.pop-btn svg {
-    width: 16px;
-    height: 16px;
+.pop-hero-name {
+    font-size: 15.5px;
+    font-weight: 600;
+    color: var(--white);
+    line-height: 1.3;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-.pop-btn:hover {
+.pop-hero-id {
+    flex: none;
+    font-size: 12px;
+    font-weight: 400;
+    color: rgba(255, 255, 255, .86);
+    font-variant-numeric: tabular-nums;
+}
+
+.pop-hero-sub {
+    font-size: 12px;
+    color: rgba(255, 255, 255, .82);
+    line-height: 1.45;
+}
+
+.pop-task-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.pop-task-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 30px;
+    padding: 0 13px;
+    border: 0;
+    border-radius: 99px;
+    background: rgba(12, 10, 26, .42);
+    color: var(--white);
+    font: 500 12px 'Poppins', sans-serif;
+    cursor: pointer;
+    transition: background .15s ease;
+}
+
+.pop-task-toggle:hover:not(:disabled) {
+    background: rgba(12, 10, 26, .62);
+}
+
+.pop-task-toggle:disabled {
+    opacity: .75;
+    cursor: default;
+}
+
+.pop-task-toggle svg {
+    width: 14px;
+    height: 14px;
+}
+
+.pop-chips-dark {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    max-height: 140px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, .28) transparent;
+}
+
+.pop-chips-dark[hidden],
+.pop-task-toggle[hidden] {
+    display: none;
+}
+
+.pop-chip-dark {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 12px;
+    border-radius: 99px;
+    background: rgba(12, 10, 26, .42);
+    color: var(--white);
+    font-size: 11.5px;
+    font-weight: 500;
+    line-height: 1.3;
+    cursor: pointer;
+    transition: background .15s ease;
+}
+
+.pop-chip-dark:hover {
+    background: rgba(12, 10, 26, .6);
+}
+
+.pop-limit {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 2px;
+}
+
+.pop-limit-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: rgba(255, 255, 255, .92);
+}
+
+.pop-limit-track {
+    height: 5px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, .92);
+    overflow: hidden;
+}
+
+.pop-limit-track span {
+    display: block;
+    height: 100%;
+    border-radius: 99px;
+    background: #0F0E17;
+    transition: width .25s ease;
+}
+
+.pop-bottom-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 2px 6px 0;
+}
+
+.pop-since {
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.pop-bottom-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: none;
+    margin-left: auto;
+}
+
+.pop-circle-del {
+    display: inline-grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border: 0;
+    border-radius: 50%;
+    background: #FF5A52;
+    color: var(--white);
+    cursor: pointer;
+    transition: background .15s ease;
+}
+
+.pop-circle-del:hover:not(:disabled) {
+    background: #E53E33;
+}
+
+.pop-circle-del:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+.pop-circle-del svg {
+    width: 17px;
+    height: 17px;
+}
+
+.pop-pill-edit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 38px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 99px;
+    background: #0F0E17;
+    color: var(--white);
+    font: 500 12.5px 'Poppins', sans-serif;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background .15s ease;
+}
+
+.pop-pill-edit:hover:not(:disabled) {
+    background: #27243A;
+}
+
+.pop-pill-edit:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+.pop-pill-edit svg {
+    width: 15px;
+    height: 15px;
+}
+
+.pop-pill-outline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 38px;
+    padding: 0 14px;
+    border: 1px solid #E4E1EE;
+    border-radius: 99px;
+    background: var(--white);
+    color: var(--ink);
+    font: 500 12px 'Poppins', sans-serif;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: border-color .15s ease, background .15s ease, color .15s ease;
+}
+
+.pop-pill-outline:hover {
+    border-color: var(--primary);
     background: var(--tint);
     color: var(--primary-dark);
 }
 
-#popHapus:hover {
-    background: #eca0a3;
-    color: #e6343a;
+.pop-pill-outline svg {
+    width: 15px;
+    height: 15px;
+}
+
+.pop-body-white {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 0 4px;
 }
 
 /* Tombol titik tiga saat popover terbuka */
 .action-btn[aria-expanded="true"] {
     background: var(--tint);
     color: var(--primary-dark);
+}
+
+.pop-hero-sub-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: -6px;
+}
+
+.pop-hero-meta {
+    font-size: 11.5px;
+    color: rgba(255, 255, 255, .78);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pop-mitra-box {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 16px;
+    background: rgba(12, 10, 26, .42);
+    color: var(--white);
+    cursor: pointer;
+    transition: background .15s ease;
+}
+
+.pop-mitra-box:hover {
+    background: rgba(12, 10, 26, .54);
+}
+
+.pop-mitra-box[hidden] {
+    display: none;
+}
+
+.pop-mitra-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--white);
+}
+
+.pop-mitra-head svg {
+    width: 15px;
+    height: 15px;
+}
+
+.pop-mitra-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 14px;
+    max-height: 140px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, .28) transparent;
+}
+
+.pop-mitra-name {
+    font-size: 11.5px;
+    font-weight: 400;
+    color: rgba(255, 255, 255, .92);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pop-pen-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.pop-pen-info {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    font-size: 12.5px;
+    color: rgba(255, 255, 255, .92);
+}
+
+.pop-pen-info svg {
+    flex: none;
+    width: 17px;
+    height: 17px;
+}
+
+.pop-pen-info span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Pill "Tandai Dibayar" berborder gradasi pastel */
+.pop-bayar-pill {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    height: 42px;
+    padding: 0 16px;
+    border-radius: 99px;
+    border: 2px solid transparent;
+    background:
+        linear-gradient(#ffffff, #ffffff) padding-box,
+        linear-gradient(90deg, #CEC3FA 0%, #F7DFDA 50%, #BCEEEB 100%) border-box;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink);
+    cursor: pointer;
+    user-select: none;
+    transition: filter .15s ease;
+}
+
+.pop-bayar-pill:hover {
+    filter: brightness(.98);
+}
+
+.pop-bayar-pill input[type="checkbox"] {
+    position: relative;
+    appearance: none;
+    -webkit-appearance: none;
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    border: 1.5px solid var(--ink);
+    border-radius: 5px;
+    background: var(--white);
+    cursor: pointer;
+    transition: background .15s ease, border-color .15s ease;
+}
+
+.pop-bayar-pill input[type="checkbox"]:checked {
+    border-color: #0F0E17;
+    background: #0F0E17;
+}
+
+.pop-bayar-pill input[type="checkbox"]:checked::after {
+    content: "";
+    position: absolute;
+    left: 5px;
+    top: 1.5px;
+    width: 5px;
+    height: 9px;
+    border: solid #ffffff;
+    border-width: 0 1.8px 1.8px 0;
+    transform: rotate(42deg);
+}
+
+.pop-bayar-pill input[type="checkbox"]:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+.pop-bayar-readonly {
+    justify-content: center;
+    cursor: default;
+    color: var(--muted);
+}
+
+/* Tombol Edit bulat putih */
+.pop-circle-edit {
+    display: inline-grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border: 1px solid #E4E1EE;
+    border-radius: 50%;
+    background: var(--white);
+    color: var(--ink);
+    cursor: pointer;
+    transition: border-color .15s ease, background .15s ease, color .15s ease;
+}
+
+.pop-circle-edit:hover:not(:disabled) {
+    border-color: var(--primary);
+    background: var(--tint);
+    color: var(--primary-dark);
+}
+
+.pop-circle-edit:disabled {
+    opacity: .42;
+    cursor: not-allowed;
+}
+
+.pop-circle-edit svg {
+    width: 17px;
+    height: 17px;
 }
 
 /* ========================================
@@ -2497,13 +2866,13 @@ a.page-btn:hover {
     top: 50%;
     left: 50%;
     z-index: 140;
-    width: 560px;
+    width: 500px;
     max-width: calc(100vw - 24px);
-    padding: 30px 32px 26px;
-    border-radius: 28px;
-    border: 1px solid var(--tint);
+    padding: 22px 24px 20px;
+    border-radius: 26px;
+    border: 1px solid var(--border);
     background: var(--white);
-    box-shadow: 0 16px 40px rgba(31, 26, 61, .22);
+    box-shadow: 0 18px 44px rgba(31, 26, 61, .18);
     transform: translate(-50%, -46%);
     opacity: 0;
     visibility: hidden;
@@ -2517,49 +2886,47 @@ a.page-btn:hover {
 }
 
 .export-title {
-    font-size: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 17px;
     font-weight: 600;
+    color: var(--ink);
 }
 
-.export-sub {
-    margin-top: 6px;
-    font-size: 13px;
-    color: var(--muted);
+.export-title svg {
+    width: 19px;
+    height: 19px;
 }
 
 .export-options {
     display: flex;
     flex-direction: column;
-    gap: 14px;
-    margin: 26px 0 28px;
+    gap: 12px;
+    margin: 18px 0 18px;
 }
 
 .export-option {
     position: relative;
     display: flex;
     align-items: center;
-    gap: 16px;
-    padding: 16px 20px;
-    border: 1px solid var(--ink);
-    border-radius: 14px;
+    padding: 15px 22px;
+    border: 1px solid #E4E1EE;
+    border-radius: 20px;
+    background: var(--white);
     cursor: pointer;
-    transition: .15s ease;
+    transition: background .15s ease, border-color .15s ease, color .15s ease;
 }
 
 .export-option:hover {
-    border-color: var(--primary);
+    border-color: #C8C3D8;
+    background: #FAFAFD;
 }
 
 .export-option input {
     position: absolute;
     opacity: 0;
     pointer-events: none;
-}
-
-.export-icon {
-    width: 40px;
-    height: 40px;
-    color: var(--muted);
 }
 
 .export-text {
@@ -2571,38 +2938,30 @@ a.page-btn:hover {
 }
 
 .export-text strong {
-    font-size: 17px;
+    font-size: 15px;
     font-weight: 600;
+    color: var(--ink);
+    transition: color .15s ease;
 }
 
 .export-text small {
     font-size: 12px;
-    color: var(--ink);
+    color: var(--muted);
+    transition: color .15s ease;
 }
 
-.export-radio {
-    flex: none;
-    width: 24px;
-    height: 24px;
-    border: 1px solid var(--ink);
-    border-radius: 50%;
-    background: var(--white);
-    transition: .15s ease;
-}
-
-/* Pilihan aktif */
+/* Pilihan aktif: full hitam dengan teks putih */
 .export-option:has(input:checked) {
-    border-color: var(--primary);
-    background: var(--tint);
+    border-color: #000000;
+    background: #000000;
 }
 
-.export-option:has(input:checked) .export-radio {
-    border-width: 7px;
-    border-color: var(--primary);
+.export-option:has(input:checked) .export-text strong {
+    color: #ffffff;
 }
 
-.export-option:has(input:checked) .export-icon {
-    color: var(--primary-dark);
+.export-option:has(input:checked) .export-text small {
+    color: rgba(255, 255, 255, .86);
 }
 
 .export-option:has(input:focus-visible) {
@@ -2613,12 +2972,21 @@ a.page-btn:hover {
 .export-footer {
     display: flex;
     justify-content: flex-end;
-    gap: 10px;
+    align-items: center;
+    gap: 8px;
+}
+
+.export-footer .outline-btn,
+.export-footer .dark-pill-btn {
+    min-height: 38px;
+    height: 38px;
+    padding: 0 18px;
+    font-size: 12.5px;
 }
 
 @media (max-width: 600px) {
     .export-modal {
-        padding: 24px 18px 20px;
+        padding: 20px 18px 18px;
     }
 }
 

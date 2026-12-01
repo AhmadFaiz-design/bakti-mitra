@@ -1,4 +1,6 @@
 @php
+    $mitraPerKoordinator = $mitraPerKoordinator ?? [];
+    $mulaiPerKoordinator = $mulaiPerKoordinator ?? [];
     $bulan = $bulan ?? '';
     $daftarBulan = $daftarBulan ?? collect();
     $tugasDipilih = array_values(array_filter((array) request('tugas', [])));
@@ -153,8 +155,22 @@
                             $jumlahPekerjaanBaris = (int) $k->jumlah_pekerjaan;
                             $jumlahMitraBaris = (int) $k->jumlah_mitra;
                             $tugas = $pekerjaanPerKoordinator[$k->id] ?? [];
-                            $jabatan = $k->profilKoordinator?->jabatan ?: '-';
-                            $namaTim = $k->profilKoordinator?->nama_tim ?: '-';
+                            $daftarMitraKoor = $mitraPerKoordinator[$k->id] ?? [];
+                            $awalMulai = $mulaiPerKoordinator[$k->id] ?? null;
+                            $mulaiTeks = $awalMulai
+                                ? 'Mulai ' . \Carbon\Carbon::parse($awalMulai)->locale('id')->translatedFormat('j F')
+                                : 'Belum ada tugas';
+
+                            $jabatanKoor = trim((string) ($k->koordinator?->jabatan ?? ''));
+                            $timKoor = trim(
+                                (string) ($k->koordinator?->tim ??
+                                    ($k->koordinator?->nama_tim ?? ($k->koordinator?->tim_kerja ?? ''))),
+                            );
+                            $subInfo =
+                                collect([$jabatanKoor, $timKoor])
+                                    ->filter()
+                                    ->implode('/') ?:
+                                'Ketua Tim';
                         @endphp
                         <tr>
                             <td>
@@ -175,8 +191,14 @@
                             <td class="id-cell">{{ $k->username }}</td>
 
                             <td>
-                                <span class="profile-name">{{ $jabatan }}</span>
-                                <span class="cell-sub">{{ $namaTim }}</span>
+                                @if ($jabatanKoor !== '' || $timKoor !== '')
+                                    <span class="profile-name">{{ $jabatanKoor ?: '-' }}</span>
+                                    @if ($timKoor !== '')
+                                        <span class="cell-sub">{{ $timKoor }}</span>
+                                    @endif
+                                @else
+                                    <span class="cell-sub">-</span>
+                                @endif
                             </td>
 
                             <td>
@@ -198,9 +220,10 @@
                             <td class="action-cell">
                                 <button type="button" class="action-btn" aria-label="Detail {{ $k->name }}"
                                     aria-haspopup="true" aria-expanded="false" data-nama="{{ $k->name }}"
-                                    data-username="{{ $k->username }}" data-jabatan="{{ $jabatan }}"
-                                    data-tim="{{ $namaTim }}" data-pekerjaan="{{ $jumlahPekerjaanBaris }}"
-                                    data-mitra="{{ $jumlahMitraBaris }}" data-tugas="{{ json_encode($tugas) }}"
+                                    data-sub="{{ $subInfo }}" data-username="{{ $k->username }}"
+                                    data-pekerjaan="{{ $jumlahPekerjaanBaris }}" data-mitra="{{ $jumlahMitraBaris }}"
+                                    data-mulai="{{ $mulaiTeks }}" data-tugas="{{ json_encode($tugas) }}"
+                                    data-mitra-list="{{ json_encode($daftarMitraKoor) }}"
                                     data-edit-url="{{ Route::has('admin.koordinator.edit') ? route('admin.koordinator.edit', $k->id) : '' }}"
                                     data-delete-url="{{ route('admin.koordinator.destroy', $k->id) }}">
                                     &#8942;
@@ -280,55 +303,63 @@
 
     {{-- POPOVER DETAIL KOORDINATOR --}}
     <div class="mitra-popover" id="koorPopover" role="dialog" aria-label="Detail koordinator">
-        <div class="pop-field">
-            <span class="pop-label">Name</span>
-            <strong class="pop-name" id="popNama"></strong>
-        </div>
+        <div class="pop-hero-card">
+            <strong class="pop-hero-name" id="popNama"></strong>
 
-        <div class="pop-row">
-            <div class="pop-field">
-                <span class="pop-label">NIP / ID</span>
-                <strong class="pop-value" id="popUsername"></strong>
+            <div class="pop-hero-sub-row">
+                <span class="pop-hero-meta" id="popSubInfo"></span>
+                <span class="pop-hero-id" id="popUsername"></span>
             </div>
-            <div class="pop-row">
-                <div class="pop-field">
-                    <span class="pop-label">Jabatan</span>
-                    <strong class="pop-value" id="popJabatan"></strong>
+
+            <div class="pop-task-wrap">
+                <button type="button" class="pop-task-toggle" id="popKoorTaskToggle">
+                    <span id="popKoorTaskText">0 Tugas</span>
+                    <svg id="popKoorTaskChev" viewBox="0 0 24 24">
+                        <path d="M9 6l6 6-6 6" />
+                    </svg>
+                </button>
+                <div class="pop-chips-dark" id="popTugas" hidden title="Klik untuk tutup daftar tugas"></div>
+            </div>
+
+            <div class="pop-task-wrap">
+                <button type="button" class="pop-task-toggle" id="popKoorMitraToggle">
+                    <svg viewBox="0 0 24 24">
+                        <circle cx="12" cy="8" r="4" />
+                        <path d="M4 21c1-4 4-6 8-6s7 2 8 6" />
+                    </svg>
+                    <span id="popKoorMitraText">0 Mitra</span>
+                    <svg id="popKoorMitraChev" viewBox="0 0 24 24">
+                        <path d="M9 6l6 6-6 6" />
+                    </svg>
+                </button>
+
+                <div class="pop-mitra-box" id="popKoorMitraBox" hidden title="Klik untuk tutup daftar mitra">
+                    <div class="pop-mitra-head">
+                        <svg viewBox="0 0 24 24">
+                            <circle cx="12" cy="8" r="4" />
+                            <path d="M4 21c1-4 4-6 8-6s7 2 8 6" />
+                        </svg>
+                        <span id="popKoorMitraHeadText">0 Mitra</span>
+                    </div>
+                    <div class="pop-mitra-grid" id="popKoorMitraGrid"></div>
                 </div>
-                <div class="pop-field">
-                    <span class="pop-label">Nama Tim</span>
-                    <strong class="pop-value" id="popTim"></strong>
-                </div>
-            </div>
-            <div class="pop-field">
-                <span class="pop-label">Jumlah Mitra</span>
-                <strong class="pop-value" id="popMitra"></strong>
             </div>
         </div>
 
-        <div class="pop-field">
-            <span class="pop-label">Jumlah Pekerjaan</span>
-            <strong class="pop-value" id="popPekerjaan"></strong>
-        </div>
-
-        <div class="pop-field">
-            <span class="pop-label">Pekerjaan</span>
-            <div class="pop-chips" id="popTugas"></div>
-        </div>
-
-        <div class="pop-field">
-            <span class="pop-label">Aksi</span>
-            <div class="pop-actions">
-                <button type="button" class="pop-btn pop-btn-del" id="popHapus">
-                    Hapus Akun
+        <div class="pop-bottom-bar">
+            <span class="pop-since" id="popMulai"></span>
+            <div class="pop-bottom-actions">
+                <button type="button" class="pop-circle-del" id="popHapus" title="Hapus Akun"
+                    aria-label="Hapus Akun">
                     <svg viewBox="0 0 24 24">
                         <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
                     </svg>
                 </button>
-                <button type="button" class="pop-btn pop-btn-edit" id="popEdit">
-                    Edit Akun
+                <button type="button" class="pop-pill-edit" id="popEdit">
+                    <span>Edit Akun</span>
                     <svg viewBox="0 0 24 24">
-                        <path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" />
+                        <path d="M12 5H7a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" />
+                        <path d="M18.5 3.5a2.1 2.1 0 0 1 3 3L12 16l-4 1 1-4z" />
                     </svg>
                 </button>
             </div>
@@ -408,42 +439,36 @@
             <input type="hidden" name="sort" value="{{ $sort }}">
             {!! $hiddenFilter !!}
 
-            <h2 id="exportTitle" class="export-title">Export Data Koordinator</h2>
-            <p class="export-sub">Data yang diexport berdasarkan hasil filter</p>
+            <h2 id="exportTitle" class="export-title">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <path d="M17 8l-5-5-5 5" />
+                    <path d="M12 3v12" />
+                </svg>
+                <span>Export Data</span>
+            </h2>
 
             <div class="export-options">
                 <label class="export-option">
                     <input type="radio" name="format" value="csv" checked>
-                    <svg class="export-icon" viewBox="0 0 32 32">
-                        <path d="M8 3h11l7 7v19H8zM19 3v7h7" />
-                        <text x="16" y="25" text-anchor="middle" font-size="7" font-weight="600"
-                            fill="currentColor" stroke="none">CSV</text>
-                    </svg>
                     <span class="export-text">
                         <strong>CSV</strong>
-                        <small>Dokumen diekspor dengan format CSV</small>
+                        <small>Dokumen diekspor dengan format csv</small>
                     </span>
-                    <span class="export-radio"></span>
                 </label>
 
                 <label class="export-option">
                     <input type="radio" name="format" value="pdf">
-                    <svg class="export-icon" viewBox="0 0 32 32">
-                        <path d="M8 3h11l7 7v19H8zM19 3v7h7" />
-                        <text x="16" y="25" text-anchor="middle" font-size="7" font-weight="600"
-                            fill="currentColor" stroke="none">PDF</text>
-                    </svg>
                     <span class="export-text">
                         <strong>PDF</strong>
-                        <small>Dokumen diekspor dengan format PDF</small>
+                        <small>Dokumen diekspor dengan format pdf</small>
                     </span>
-                    <span class="export-radio"></span>
                 </label>
             </div>
 
             <div class="export-footer">
-                <button type="button" class="btn-cancel" id="exportCancel">Cancel</button>
-                <button type="submit" class="btn-apply">Download</button>
+                <button type="button" class="outline-btn" id="exportCancel">Batal</button>
+                <button type="submit" class="dark-pill-btn">Download</button>
             </div>
         </form>
     </div>
@@ -505,6 +530,18 @@
             (function() {
                 const pop = document.getElementById('koorPopover');
                 const tbody = document.getElementById('koorTableBody');
+                const toggleTugas = document.getElementById('popKoorTaskToggle');
+                const toggleTeks = document.getElementById('popKoorTaskText');
+                const toggleChev = document.getElementById('popKoorTaskChev');
+                const wadahTugas = document.getElementById('popTugas');
+
+                const toggleMitra = document.getElementById('popKoorMitraToggle');
+                const mitraTeks = document.getElementById('popKoorMitraText');
+                const mitraChev = document.getElementById('popKoorMitraChev');
+                const mitraBox = document.getElementById('popKoorMitraBox');
+                const mitraHeadTeks = document.getElementById('popKoorMitraHeadText');
+                const mitraGrid = document.getElementById('popKoorMitraGrid');
+
                 let aktif = null;
 
                 function tutup() {
@@ -533,42 +570,92 @@
                     pop.style.top = top + 'px';
                 }
 
+                function setExpandTugas(bukaDaftar) {
+                    toggleTugas.hidden = bukaDaftar;
+                    wadahTugas.hidden = !bukaDaftar;
+                    if (aktif) posisi(aktif);
+                }
+
+                function setExpandMitra(bukaDaftar) {
+                    toggleMitra.hidden = bukaDaftar;
+                    mitraBox.hidden = !bukaDaftar;
+                    if (aktif) posisi(aktif);
+                }
+
                 function buka(btn) {
                     if (aktif && aktif !== btn) aktif.setAttribute('aria-expanded', 'false');
 
                     document.getElementById('popNama').textContent = btn.dataset.nama;
+                    document.getElementById('popSubInfo').textContent = btn.dataset.sub || 'Ketua Tim';
                     document.getElementById('popUsername').textContent = btn.dataset.username;
-                    document.getElementById('popJabatan').textContent = btn.dataset.jabatan || '-';
-                    document.getElementById('popTim').textContent = btn.dataset.tim || '-';
-                    document.getElementById('popMitra').textContent = btn.dataset.mitra + ' mitra';
-                    document.getElementById('popPekerjaan').textContent = btn.dataset.pekerjaan + ' pekerjaan';
+                    document.getElementById('popMulai').textContent = btn.dataset.mulai || 'Belum ada tugas';
 
-                    const wadah = document.getElementById('popTugas');
-                    wadah.innerHTML = '';
+                    // Daftar Tugas
+                    wadahTugas.innerHTML = '';
                     let tugas = [];
                     try {
                         tugas = JSON.parse(btn.dataset.tugas || '[]');
                     } catch (e) {}
 
                     if (tugas.length === 0) {
-                        const kosong = document.createElement('span');
-                        kosong.className = 'pop-empty';
-                        kosong.textContent = 'Belum ada pekerjaan';
-                        wadah.appendChild(kosong);
+                        toggleTeks.textContent = 'Belum ada tugas';
+                        toggleTugas.disabled = true;
+                        toggleChev.style.display = 'none';
                     } else {
+                        toggleTeks.textContent = '+' + tugas.length + ' Tugas';
+                        toggleTugas.disabled = false;
+                        toggleChev.style.display = '';
                         tugas.forEach(t => {
                             const chip = document.createElement('span');
-                            chip.className = 'pop-chip';
+                            chip.className = 'pop-chip-dark';
                             chip.textContent = t;
-                            wadah.appendChild(chip);
+                            wadahTugas.appendChild(chip);
+                        });
+                    }
+
+                    // Daftar Mitra (grid 2 kolom)
+                    mitraGrid.innerHTML = '';
+                    let daftarMitra = [];
+                    try {
+                        daftarMitra = JSON.parse(btn.dataset.mitraList || '[]');
+                    } catch (e) {}
+
+                    const jmlMitra = daftarMitra.length || Number(btn.dataset.mitra || 0);
+                    if (daftarMitra.length === 0) {
+                        mitraTeks.textContent = jmlMitra > 0 ? jmlMitra + ' Mitra' : 'Belum ada mitra';
+                        toggleMitra.disabled = true;
+                        mitraChev.style.display = 'none';
+                    } else {
+                        const labelMitra = daftarMitra.length + ' Mitra';
+                        mitraTeks.textContent = labelMitra;
+                        mitraHeadTeks.textContent = labelMitra;
+                        toggleMitra.disabled = false;
+                        mitraChev.style.display = '';
+                        daftarMitra.forEach(nama => {
+                            const span = document.createElement('span');
+                            span.className = 'pop-mitra-name';
+                            span.textContent = nama;
+                            span.title = nama;
+                            mitraGrid.appendChild(span);
                         });
                     }
 
                     aktif = btn;
                     btn.setAttribute('aria-expanded', 'true');
                     pop.classList.add('open');
-                    posisi(btn);
+                    setExpandTugas(false);
+                    setExpandMitra(false);
                 }
+
+                toggleTugas.addEventListener('click', () => {
+                    if (!toggleTugas.disabled) setExpandTugas(true);
+                });
+                wadahTugas.addEventListener('click', () => setExpandTugas(false));
+
+                toggleMitra.addEventListener('click', () => {
+                    if (!toggleMitra.disabled) setExpandMitra(true);
+                });
+                mitraBox.addEventListener('click', () => setExpandMitra(false));
 
                 tbody.addEventListener('click', e => {
                     const btn = e.target.closest('.action-btn');

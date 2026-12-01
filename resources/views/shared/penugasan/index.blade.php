@@ -216,6 +216,20 @@
                             $adaDiverifikasi = $t->pekerjaan->contains(
                                 fn($p) => (bool) ($p->kontrak?->cek_kontrak || $p->kontrak?->cek_spj),
                             );
+                            $periodeSingkat = '-';
+                            if ($t->tanggal_mulai && $t->tanggal_selesai) {
+                                $mC = \Carbon\Carbon::parse($t->tanggal_mulai)->locale('id');
+                                $sC = \Carbon\Carbon::parse($t->tanggal_selesai)->locale('id');
+                                if ($mC->year === $sC->year && $mC->month === $sC->month) {
+                                    $periodeSingkat = $mC->day . ' - ' . $sC->translatedFormat('j M');
+                                } elseif ($mC->year === $sC->year) {
+                                    $periodeSingkat =
+                                        $mC->translatedFormat('j M') . ' - ' . $sC->translatedFormat('j M');
+                                } else {
+                                    $periodeSingkat =
+                                        $mC->translatedFormat('j M Y') . ' - ' . $sC->translatedFormat('j M Y');
+                                }
+                            }
                             $terkunci = $adaDibayar || $adaDiverifikasi;
 
                             $alasan = $adaDibayar
@@ -235,21 +249,12 @@
 
                             $info = [
                                 'uraian' => $t->uraian_pekerjaan ?? '-',
-                                'ro' => $t->ro ?: '-',
+                                'sebagai' => $t->sebagai ?: '',
+                                'ro' => $t->ro ?: '',
                                 'koordinator' => $t->koordinator?->name ?? '-',
-                                'periode' => $mulai . ' s.d. ' . $selesai,
+                                'periode' => $periodeSingkat,
                                 'jumlahPetugas' => $jumlahPetugas,
-                                'petugasTeks' =>
-                                    $jumlahPetugas > 0
-                                        ? $jumlahPetugas .
-                                            ' Mitra (' .
-                                            $assignedText .
-                                            ($targetText ? ' / ' . $targetText : '') .
-                                            ' ' .
-                                            $t->satuan .
-                                            ')'
-                                        : 'Belum ada petugas' .
-                                            ($targetText ? ' (Target: ' . $targetText . ' ' . $t->satuan . ')' : ''),
+                                'mitraList' => $namaMitra->all(),
                                 'honor' => 'Rp ' . number_format($totalHonor, 0, ',', '.'),
                                 'dibayar' => $semuaDibayar,
                                 'statusTeks' => $statusTeks,
@@ -353,7 +358,8 @@
                                     <span class="status-badge active">Sudah Dibayar</span>
                                 @elseif ($adaDibayar)
                                     <span class="status-badge partial">Sebagian
-                                        ({{ $jumlahDibayar }}/{{ $jumlahPetugas }})</span>
+                                        ({{ $jumlahDibayar }}/{{ $jumlahPetugas }})
+                                    </span>
                                 @else
                                     <span class="status-badge pending">Belum Dibayar</span>
                                 @endif
@@ -442,80 +448,97 @@
 
         {{-- POPOVER AKSI --}}
         <div class="mitra-popover" id="penPopover" role="dialog" aria-label="Detail penugasan">
-            <div class="pop-field">
-                <span class="pop-label">Uraian Pekerjaan</span>
-                <strong class="pop-name" id="popUraian"></strong>
-            </div>
+            <div class="pop-hero-card">
+                <strong class="pop-hero-name" id="popUraian"></strong>
+                <div class="pop-hero-sub" id="popRo" style="margin-top:-6px"></div>
 
-            <div class="pop-field">
-                <span class="pop-label">Sebagai</span>
-                <strong class="pop-value" id="popSebagai"></strong>
-            </div>
+                <div class="pop-pen-row">
+                    @if ($bisaPilihKoordinator)
+                        <div class="pop-pen-info">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <circle cx="12" cy="10" r="2.6" />
+                                <path d="M8.5 16.5c.6-2 1.8-3 3.5-3s2.9 1 3.5 3" />
+                                <path
+                                    d="M12 2.5l2.2 1.4 2.6-.2 1 2.4 2.3 1.2-.2 2.6 1.5 2.1-1.5 2.1.2 2.6-2.3 1.2-1 2.4-2.6-.2L12 21.5l-2.2-1.4-2.6.2-1-2.4-2.3-1.2.2-2.6L2.6 12l1.5-2.1-.2-2.6 2.3-1.2 1-2.4 2.6.2z" />
+                            </svg>
+                            <span id="popKoordinator">-</span>
+                        </div>
+                    @else
+                        <div class="pop-pen-info">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <rect x="3" y="6" width="18" height="12" rx="2.5" />
+                                <path d="M3 10h18M7 14h4" />
+                            </svg>
+                            <span id="popHonor">-</span>
+                        </div>
+                    @endif
 
-            <div class="pop-field">
-                <span class="pop-label">RO</span>
-                <strong class="pop-value" id="popRo"></strong>
-            </div>
-            <div class="pop-field">
-                <span class="pop-label">Total Honor</span>
-                <strong class="pop-value" id="popHonor"></strong>
-            </div>
-
-            @if ($bisaPilihKoordinator)
-                <div class="pop-field">
-                    <span class="pop-label">Koordinator</span>
-                    <div class="pop-text" id="popKoordinator"></div>
+                    <button type="button" class="pop-task-toggle" id="popPenMitraToggle">
+                        <span id="popPenMitraText">0 Mitra</span>
+                    </button>
                 </div>
+
+                {{-- Daftar Mitra (mengembang saat +X Mitra diklik) --}}
+                <div class="pop-mitra-box" id="popPenMitraBox" hidden title="Klik untuk tutup daftar mitra">
+                    <div class="pop-mitra-head">
+                        <svg viewBox="0 0 24 24">
+                            <circle cx="12" cy="8" r="4" />
+                            <path d="M4 21c1-4 4-6 8-6s7 2 8 6" />
+                        </svg>
+                        <span id="popPenMitraHeadText">0 Mitra</span>
+                    </div>
+                    <div class="pop-mitra-grid" id="popPenMitraGrid"></div>
+                </div>
+
+                <div class="pop-pen-info">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <rect x="3" y="5" width="18" height="16" rx="3" />
+                        <path d="M3 10h18M8 3v4M16 3v4" />
+                    </svg>
+                    <span id="popPeriode">-</span>
+                </div>
+            </div>
+
+            @if ($bisaKelolaBayar)
+                <label class="pop-bayar-pill">
+                    <input type="checkbox" id="popBayar">
+                    <span id="popBayarTeks">Tandai Dibayar</span>
+                </label>
+            @else
+                <div class="pop-bayar-pill pop-bayar-readonly" id="popBayarReadonly"></div>
             @endif
 
-            <div class="pop-field">
-                <span class="pop-label">Petugas</span>
-                <div class="pop-text" id="popPetugas"></div>
+            <div class="pop-warning" id="popKunci" role="alert" style="margin-top:0" hidden>
+                <svg viewBox="0 0 24 24">
+                    <path d="M12 3l10 18H2L12 3zM12 10v4M12 17.5v.01" />
+                </svg>
+                <span id="popKunciTeks"></span>
             </div>
 
-            <div class="pop-field">
-                <span class="pop-label">Periode</span>
-                <div class="pop-text" id="popPeriode"></div>
-            </div>
-
-            <div class="pop-field">
-                <span class="pop-label">Pembayaran</span>
-                @if ($bisaKelolaBayar)
-                    <label class="pop-check">
-                        <input type="checkbox" id="popBayar">
-                        <span id="popBayarTeks">Tandai semua honor sudah dibayar</span>
-                    </label>
-                    <small class="pop-sub">Untuk bayar per mitra, buka halaman Assign Petugas.</small>
-                @else
-                    <div class="pop-text" id="popBayarReadonly"></div>
-                @endif
-            </div>
-
-            <div class="pop-field">
-                <span class="pop-label">Aksi</span>
-                <div class="pop-actions pop-actions-wrap">
-                    <button type="button" class="pop-btn pop-btn-edit pop-btn-full" id="popAssign">
-                        Assign / Kelola Petugas
-                    </button>
-                    <button type="button" class="pop-btn pop-btn-del" id="popHapus">
-                        Hapus Tugas
+            <div class="pop-bottom-bar">
+                <div class="pop-bottom-actions">
+                    <button type="button" class="pop-circle-del" id="popHapus" title="Hapus Tugas"
+                        aria-label="Hapus Tugas">
                         <svg viewBox="0 0 24 24">
                             <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
                         </svg>
                     </button>
-                    <button type="button" class="pop-btn pop-btn-edit" id="popEdit">
-                        Edit Tugas
+
+                    <button type="button" class="pop-circle-edit" id="popEdit" title="Edit Tugas"
+                        aria-label="Edit Tugas">
                         <svg viewBox="0 0 24 24">
-                            <path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" />
+                            <path d="M12 5H7a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" />
+                            <path d="M18.5 3.5a2.1 2.1 0 0 1 3 3L12 16l-4 1 1-4z" />
                         </svg>
                     </button>
-                </div>
 
-                <div class="pop-warning" id="popKunci" role="alert" hidden>
-                    <svg viewBox="0 0 24 24">
-                        <path d="M12 3l10 18H2L12 3zM12 10v4M12 17.5v.01" />
-                    </svg>
-                    <span id="popKunciTeks"></span>
+                    <button type="button" class="pop-pill-edit" id="popAssign">
+                        <span>Assign Petugas</span>
+                        <svg viewBox="0 0 24 24">
+                            <circle cx="12" cy="12" r="9" />
+                            <path d="M12 8.5v7M8.5 12h7" />
+                        </svg>
+                    </button>
                 </div>
             </div>
         </div>
@@ -573,7 +596,6 @@
 
         <x-admin.filter-js />
 
-        {{-- MODAL EXPORT --}}
         <div class="modal-overlay" id="exportOverlay"></div>
 
         <div class="export-modal" id="exportModal" role="dialog" aria-modal="true" aria-labelledby="exportTitle"
@@ -583,46 +605,39 @@
                 <input type="hidden" name="status" value="{{ $status }}">
                 {!! $hiddenFilter !!}
 
-                <h2 id="exportTitle" class="export-title">Export Data Penugasan</h2>
-                <p class="export-sub">Data rincian honor mitra berdasarkan tugas hasil filter</p>
+                <h2 id="exportTitle" class="export-title">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <path d="M17 8l-5-5-5 5" />
+                        <path d="M12 3v12" />
+                    </svg>
+                    <span>Export Data</span>
+                </h2>
 
                 <div class="export-options">
                     <label class="export-option">
                         <input type="radio" name="format" value="csv" checked>
-                        <svg class="export-icon" viewBox="0 0 32 32">
-                            <path d="M8 3h11l7 7v19H8zM19 3v7h7" />
-                            <text x="16" y="25" text-anchor="middle" font-size="7" font-weight="600"
-                                fill="currentColor" stroke="none">CSV</text>
-                        </svg>
                         <span class="export-text">
                             <strong>CSV</strong>
-                            <small>Dokumen diekspor dengan format CSV</small>
+                            <small>Dokumen diekspor dengan format csv</small>
                         </span>
-                        <span class="export-radio"></span>
                     </label>
 
                     <label class="export-option">
                         <input type="radio" name="format" value="pdf">
-                        <svg class="export-icon" viewBox="0 0 32 32">
-                            <path d="M8 3h11l7 7v19H8zM19 3v7h7" />
-                            <text x="16" y="25" text-anchor="middle" font-size="7" font-weight="600"
-                                fill="currentColor" stroke="none">PDF</text>
-                        </svg>
                         <span class="export-text">
                             <strong>PDF</strong>
-                            <small>Dokumen diekspor dengan format PDF</small>
+                            <small>Dokumen diekspor dengan format pdf</small>
                         </span>
-                        <span class="export-radio"></span>
                     </label>
                 </div>
 
                 <div class="export-footer">
-                    <button type="button" class="btn-cancel" id="exportCancel">Cancel</button>
-                    <button type="submit" class="btn-apply">Download</button>
+                    <button type="button" class="outline-btn" id="exportCancel">Batal</button>
+                    <button type="submit" class="dark-pill-btn">Download</button>
                 </div>
             </form>
         </div>
-
         {{-- FORM TERSEMBUNYI --}}
         <form id="hapusForm" method="POST" style="display:none">
             @csrf
@@ -856,9 +871,17 @@
                     const popBayar = document.getElementById('popBayar');
                     const popBayarReadonly = document.getElementById('popBayarReadonly');
                     const popKoordinator = document.getElementById('popKoordinator');
+                    const popHonor = document.getElementById('popHonor');
                     const popAssign = document.getElementById('popAssign');
                     const popEdit = document.getElementById('popEdit');
                     const popHapus = document.getElementById('popHapus');
+
+                    const mitraToggle = document.getElementById('popPenMitraToggle');
+                    const mitraText = document.getElementById('popPenMitraText');
+                    const mitraBox = document.getElementById('popPenMitraBox');
+                    const mitraHeadText = document.getElementById('popPenMitraHeadText');
+                    const mitraGrid = document.getElementById('popPenMitraGrid');
+
                     const token = document.querySelector('meta[name="csrf-token"]')?.content ?? '{{ csrf_token() }}';
                     let aktif = null;
                     let info = null;
@@ -893,6 +916,11 @@
                         pop.style.top = top + 'px';
                     }
 
+                    function setExpandMitra(bukaDaftar) {
+                        mitraBox.hidden = !bukaDaftar;
+                        if (aktif) posisi(aktif);
+                    }
+
                     function buka(btn) {
                         if (aktif && aktif !== btn) aktif.setAttribute('aria-expanded', 'false');
 
@@ -903,20 +931,42 @@
                         }
 
                         document.getElementById('popUraian').textContent = info.uraian;
-                        document.getElementById('popSebagai').textContent = info.sebagai || '-';
-                        document.getElementById('popRo').textContent = info.ro;
-                        document.getElementById('popHonor').textContent = info.honor;
+
+                        const roEl = document.getElementById('popRo');
+                        const subBaris = [info.sebagai, info.ro].filter(Boolean).join(' · ');
+                        roEl.textContent = subBaris;
+                        roEl.hidden = subBaris === '';
+
                         if (popKoordinator) popKoordinator.textContent = info.koordinator;
-                        document.getElementById('popPetugas').textContent = info.petugasTeks;
+                        if (popHonor) popHonor.textContent = info.honor;
                         document.getElementById('popPeriode').textContent = info.periode;
+
+                        // Daftar Mitra (klik +X Mitra untuk melihat 2 kolom nama mitra)
+                        mitraGrid.innerHTML = '';
+                        const listMitra = Array.isArray(info.mitraList) ? info.mitraList : [];
+                        if (listMitra.length === 0) {
+                            mitraText.textContent = '0 Mitra';
+                            mitraToggle.disabled = true;
+                        } else {
+                            mitraText.textContent = '+' + listMitra.length + ' Mitra';
+                            mitraHeadText.textContent = listMitra.length + ' Mitra';
+                            mitraToggle.disabled = false;
+                            listMitra.forEach(nama => {
+                                const span = document.createElement('span');
+                                span.className = 'pop-mitra-name';
+                                span.textContent = nama;
+                                span.title = nama;
+                                mitraGrid.appendChild(span);
+                            });
+                        }
 
                         if (popBayar) {
                             const adaPetugas = Number(info.jumlahPetugas) > 0;
                             popBayar.checked = !!info.dibayar;
                             popBayar.disabled = !adaPetugas;
                             document.getElementById('popBayarTeks').textContent = !adaPetugas ?
-                                'Belum ada petugas untuk dibayar' :
-                                (info.dibayar ? 'Semua honor sudah dibayar' : 'Tandai semua honor sudah dibayar');
+                                'Belum ada petugas' :
+                                (info.dibayar ? 'Sudah Dibayar' : 'Tandai Dibayar');
                         }
                         if (popBayarReadonly) {
                             popBayarReadonly.textContent = info.statusTeks;
@@ -931,8 +981,13 @@
                         aktif = btn;
                         btn.setAttribute('aria-expanded', 'true');
                         pop.classList.add('open');
-                        posisi(btn);
+                        setExpandMitra(false);
                     }
+
+                    mitraToggle.addEventListener('click', () => {
+                        if (!mitraToggle.disabled) setExpandMitra(mitraBox.hidden);
+                    });
+                    mitraBox.addEventListener('click', () => setExpandMitra(false));
 
                     tbody.addEventListener('click', e => {
                         const btn = e.target.closest('.action-btn');

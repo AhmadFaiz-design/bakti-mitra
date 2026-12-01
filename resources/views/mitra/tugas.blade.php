@@ -440,14 +440,14 @@
             <input type="hidden" name="honor_mode" value="rentang" id="honorMode">
 
             <div class="filter-body">
-                <h2 class="filter-title">Filter Tugas</h2>
+                <h2 class="filter-title">Filter</h2>
 
-                <x-admin.filter-tugas judul="Periode Kontrak" placeholder="Cari Bulan / Tahun" nama="periode"
-                    :banyak="false" :opsi="$daftarPeriode"
+                <x-admin.filter-tugas judul="Periode Kontrak" placeholder="Pilih Bulan / Tahun" nama="periode"
+                    :banyak="false" :dropdown="true" :opsi="$daftarPeriode"
                     :dipilih="request()->filled('periode') ? [request('periode')] : []" />
 
-                <x-admin.filter-tugas judul="Pelaksanaan" placeholder="Cari Status" nama="waktu"
-                    :banyak="false" :opsi="$opsiWaktu"
+                <x-admin.filter-tugas judul="Pelaksanaan" placeholder="Pilih Status" nama="waktu"
+                    :banyak="false" :dropdown="true" :opsi="$opsiWaktu"
                     :dipilih="request()->filled('waktu') ? [request('waktu')] : []" />
 
                 <x-admin.filter-tugas judul="Koordinator" placeholder="Cari Koordinator" nama="koordinator"
@@ -463,14 +463,19 @@
             </div>
 
             <div class="filter-footer">
-                <button type="button" class="filter-reset" id="filterReset">
+                <button type="button" class="filter-reset-circle" id="filterReset" title="Reset Filter"
+                    aria-label="Reset Filter">
                     <svg viewBox="0 0 24 24">
                         <path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5" />
                     </svg>
-                    Reset
                 </button>
-                <button type="button" class="btn-cancel" id="filterCancel">Cancel</button>
-                <button type="submit" class="btn-apply">Terapkan</button>
+                <button type="button" class="outline-btn filter-cancel-btn" id="filterCancel">Batal</button>
+                <button type="submit" class="dark-pill-btn filter-apply-btn">
+                    <span>Terapkan</span>
+                    <svg viewBox="0 0 24 24">
+                        <path d="M5 12.5l4.5 4.5L19 7.5" />
+                    </svg>
+                </button>
             </div>
         </form>
     </aside>

@@ -65,6 +65,17 @@ class MitraController extends Controller
             ->groupBy('mitra_id')
             ->map(fn($rows) => $rows->pluck('uraian_pekerjaan')->values()->all());
 
+        $mulaiPerMitra = DB::table('kontrak_pekerjaan as kp')
+            ->join('kontrak as k', 'k.id', '=', 'kp.kontrak_id')
+            ->whereIn('k.mitra_id', $daftarMitra->pluck('id'))
+            ->whereNotNull('kp.tanggal_mulai')
+            ->when(
+                preg_match('/^(\d{4})-(0[1-9]|1[0-2])$/', (string) $request->query('bulan', ''), $mm),
+                fn($q) => $q->where('k.periode_tahun', (int) $mm[1])->where('k.periode_bulan', (int) $mm[2])
+            )
+            ->groupBy('k.mitra_id')
+            ->selectRaw('k.mitra_id, MIN(kp.tanggal_mulai) as awal_mulai')
+            ->pluck('awal_mulai', 'k.mitra_id');
         // ---- Daftar pilihan bulan untuk dropdown ----
         $sekarang   = now();
         $kunciBulan = DB::table('kontrak')
@@ -183,7 +194,8 @@ class MitraController extends Controller
             'bulan',
             'status',
             'sort',
-            'q'
+            'q',
+            'mulaiPerMitra'
         ));
     }
 

@@ -204,6 +204,17 @@
 
                             @php
                                 $tugas = $tugasPerMitra[$mitra->id] ?? [];
+                                $batasHonor = max(
+                                    1,
+                                    (int) config('mitra.batas_honor', config('penugasan.batas_honor', 3500000)),
+                                );
+                                $honorBulan = (int) ($mitra->honor_bulan_ini ?? ($mitra->pekerjaan_sum_jumlah ?? 0));
+                                $persenLimit = (int) round(($honorBulan / $batasHonor) * 100);
+                                $awalMulai = $mulaiPerMitra[$mitra->id] ?? null;
+                                $mulaiTeks = $awalMulai
+                                    ? 'Mulai ' .
+                                        \Carbon\Carbon::parse($awalMulai)->locale('id')->translatedFormat('j F')
+                                    : 'Belum ada tugas';
                                 $urlEdit = Route::has('admin.mitra.edit') ? route('admin.mitra.edit', $mitra->id) : '';
                                 $urlHapus = Route::has('admin.mitra.destroy')
                                     ? route('admin.mitra.destroy', $mitra->id)
@@ -214,7 +225,9 @@
                                 <button type="button" class="action-btn" aria-label="Aksi {{ $mitra->user->name }}"
                                     aria-haspopup="true" aria-expanded="false" data-nama="{{ $mitra->user->name }}"
                                     data-sobat="{{ $mitra->user->username }}"
-                                    data-honor="Rp {{ number_format($mitra->pekerjaan_sum_jumlah ?? 0, 0, ',', '.') }}"
+                                    data-honor="Rp {{ number_format($honorBulan, 0, ',', '.') }}"
+                                    data-batas="Rp {{ number_format($batasHonor, 0, ',', '.') }}"
+                                    data-persen="{{ $persenLimit }}" data-mulai="{{ $mulaiTeks }}"
                                     data-tugas="{{ json_encode($tugas) }}" data-wilayah="{{ $mitra->wilayah }}"
                                     data-edit-url="{{ $urlEdit }}" data-delete-url="{{ $urlHapus }}">
                                     &#8942;
@@ -295,45 +308,47 @@
 
     {{-- POPOVER AKSI MITRA --}}
     <div class="mitra-popover" id="mitraPopover" role="dialog" aria-label="Detail mitra">
-        <div class="pop-field">
-            <span class="pop-label">Name</span>
-            <strong class="pop-name" id="popNama"></strong>
-        </div>
-
-        <div class="pop-row">
-            <div class="pop-field">
-                <span class="pop-label">Sobat ID</span>
-                <strong class="pop-value" id="popSobat"></strong>
+        <div class="pop-hero-card">
+            <div class="pop-hero-top">
+                <strong class="pop-hero-name" id="popNama"></strong>
+                <span class="pop-hero-id" id="popSobat"></span>
             </div>
-            <div class="pop-field">
-                <span class="pop-label">Total Honor</span>
-                <strong class="pop-value" id="popHonor"></strong>
+
+            <div class="pop-task-wrap">
+                <button type="button" class="pop-task-toggle" id="popTaskToggle">
+                    <span id="popTaskToggleText">0 Tugas</span>
+                    <svg id="popTaskChev" viewBox="0 0 24 24">
+                        <path d="M9 6l6 6-6 6" />
+                    </svg>
+                </button>
+                <div class="pop-chips-dark" id="popTugas" hidden title="Klik untuk tutup daftar tugas"></div>
+            </div>
+
+            <div class="pop-limit" id="popLimitWrap">
+                <div class="pop-limit-head">
+                    <span>Limit Honor</span>
+                    <strong id="popLimitPersen">0%</strong>
+                </div>
+                <div class="pop-limit-track">
+                    <span id="popLimitBar" style="width: 0%"></span>
+                </div>
             </div>
         </div>
 
-        <div class="pop-field">
-            <span class="pop-label">Wilayah</span>
-            <div class="pop-value" id="popWilayah"></div>
-        </div>
-
-        <div class="pop-field">
-            <span class="pop-label">Tugas</span>
-            <div class="pop-chips" id="popTugas"></div>
-        </div>
-
-        <div class="pop-field">
-            <span class="pop-label">Aksi</span>
-            <div class="pop-actions">
-                <button type="button" class="pop-btn pop-btn-del" id="popHapus">
-                    Hapus Akun Mitra
+        <div class="pop-bottom-bar">
+            <span class="pop-since" id="popMulai"></span>
+            <div class="pop-bottom-actions">
+                <button type="button" class="pop-circle-del" id="popHapus" title="Hapus Akun Mitra"
+                    aria-label="Hapus Akun Mitra">
                     <svg viewBox="0 0 24 24">
                         <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
                     </svg>
                 </button>
-                <button type="button" class="pop-btn pop-btn-edit" id="popEdit">
-                    Edit Akun Mitra
+                <button type="button" class="pop-pill-edit" id="popEdit">
+                    <span>Edit Akun</span>
                     <svg viewBox="0 0 24 24">
-                        <path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" />
+                        <path d="M12 5H7a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" />
+                        <path d="M18.5 3.5a2.1 2.1 0 0 1 3 3L12 16l-4 1 1-4z" />
                     </svg>
                 </button>
             </div>
@@ -402,9 +417,9 @@
     <x-admin.filter-js />
     <x-admin.export-js button="exportMitra" />
 
-    {{-- MODAL EXPORT --}}
     <div class="modal-overlay" id="exportOverlay"></div>
 
+    {{-- MODAL EXPORT --}}
     <div class="export-modal" id="exportModal" role="dialog" aria-modal="true" aria-labelledby="exportTitle"
         aria-hidden="true">
         <form method="GET" action="{{ route('admin.mitra.export') }}" id="exportForm">
@@ -423,42 +438,36 @@
                 <input type="hidden" name="tugas[]" value="{{ $t }}">
             @endforeach
 
-            <h2 id="exportTitle" class="export-title">Export Data Mitra</h2>
-            <p class="export-sub">Data yang diexport berdasarkan hasil filter</p>
+            <h2 id="exportTitle" class="export-title">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <path d="M17 8l-5-5-5 5" />
+                    <path d="M12 3v12" />
+                </svg>
+                <span>Export Data</span>
+            </h2>
 
             <div class="export-options">
                 <label class="export-option">
                     <input type="radio" name="format" value="csv" checked>
-                    <svg class="export-icon" viewBox="0 0 32 32">
-                        <path d="M8 3h11l7 7v19H8zM19 3v7h7" />
-                        <text x="16" y="25" text-anchor="middle" font-size="7" font-weight="600"
-                            fill="currentColor" stroke="none">CSV</text>
-                    </svg>
                     <span class="export-text">
                         <strong>CSV</strong>
-                        <small>Dokumen diekspor dengan format CSV</small>
+                        <small>Dokumen diekspor dengan format csv</small>
                     </span>
-                    <span class="export-radio"></span>
                 </label>
 
                 <label class="export-option">
                     <input type="radio" name="format" value="pdf">
-                    <svg class="export-icon" viewBox="0 0 32 32">
-                        <path d="M8 3h11l7 7v19H8zM19 3v7h7" />
-                        <text x="16" y="25" text-anchor="middle" font-size="7" font-weight="600"
-                            fill="currentColor" stroke="none">PDF</text>
-                    </svg>
                     <span class="export-text">
                         <strong>PDF</strong>
-                        <small>Dokumen diekspor dengan format PDF</small>
+                        <small>Dokumen diekspor dengan format pdf</small>
                     </span>
-                    <span class="export-radio"></span>
                 </label>
             </div>
 
             <div class="export-footer">
-                <button type="button" class="btn-cancel" id="exportCancel">Cancel</button>
-                <button type="submit" class="btn-apply">Download</button>
+                <button type="button" class="outline-btn" id="exportCancel">Batal</button>
+                <button type="submit" class="dark-pill-btn">Download</button>
             </div>
         </form>
     </div>
@@ -520,6 +529,10 @@
                 const pop = document.getElementById('mitraPopover');
                 const tbody = document.getElementById('mitraTableBody');
                 const hapusForm = document.getElementById('hapusMitraForm');
+                const toggleTugas = document.getElementById('popTaskToggle');
+                const toggleTugasTeks = document.getElementById('popTaskToggleText');
+                const toggleChev = document.getElementById('popTaskChev');
+                const wadahTugas = document.getElementById('popTugas');
                 let aktif = null;
 
                 function tutup() {
@@ -548,41 +561,60 @@
                     pop.style.top = top + 'px';
                 }
 
+                function setExpandTugas(bukaDaftar) {
+                    toggleTugas.hidden = bukaDaftar;
+                    wadahTugas.hidden = !bukaDaftar;
+                    if (aktif) posisi(aktif);
+                }
+
                 function buka(btn) {
                     if (aktif && aktif !== btn) {
                         aktif.setAttribute('aria-expanded', 'false');
                     }
 
                     document.getElementById('popNama').textContent = btn.dataset.nama;
-                    document.getElementById('popWilayah').textContent = btn.dataset.wilayah;
                     document.getElementById('popSobat').textContent = btn.dataset.sobat;
-                    document.getElementById('popHonor').textContent = btn.dataset.honor;
+                    document.getElementById('popMulai').textContent = btn.dataset.mulai || 'Akun aktif';
 
-                    const wadah = document.getElementById('popTugas');
-                    wadah.innerHTML = '';
+                    const persen = Math.max(0, Number(btn.dataset.persen || 0));
+                    document.getElementById('popLimitPersen').textContent = persen + '%';
+                    document.getElementById('popLimitBar').style.width = Math.min(100, persen) + '%';
+                    document.getElementById('popLimitWrap').title =
+                        (btn.dataset.honor || 'Rp 0') + ' / ' + (btn.dataset.batas || 'Rp 3.500.000');
+
+                    wadahTugas.innerHTML = '';
                     let tugas = [];
                     try {
                         tugas = JSON.parse(btn.dataset.tugas || '[]');
                     } catch (e) {}
+
                     if (tugas.length === 0) {
-                        const kosong = document.createElement('span');
-                        kosong.className = 'pop-empty';
-                        kosong.textContent = 'Belum ada tugas';
-                        wadah.appendChild(kosong);
+                        toggleTugasTeks.textContent = 'Belum ada tugas';
+                        toggleTugas.disabled = true;
+                        toggleChev.style.display = 'none';
                     } else {
+                        toggleTugasTeks.textContent = '+' + tugas.length + ' Tugas';
+                        toggleTugas.disabled = false;
+                        toggleChev.style.display = '';
                         tugas.forEach(t => {
                             const chip = document.createElement('span');
-                            chip.className = 'pop-chip';
+                            chip.className = 'pop-chip-dark';
                             chip.textContent = t;
-                            wadah.appendChild(chip);
+                            wadahTugas.appendChild(chip);
                         });
                     }
 
                     aktif = btn;
                     btn.setAttribute('aria-expanded', 'true');
                     pop.classList.add('open');
-                    posisi(btn);
+                    setExpandTugas(false);
                 }
+
+                toggleTugas.addEventListener('click', () => {
+                    if (!toggleTugas.disabled) setExpandTugas(true);
+                });
+
+                wadahTugas.addEventListener('click', () => setExpandTugas(false));
 
                 tbody.addEventListener('click', e => {
                     const btn = e.target.closest('.action-btn');
