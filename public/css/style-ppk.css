@@ -253,3 +253,24 @@ a.page-btn:hover {
 .assign-page .inline-vol-form input {
     border-color: #E5DEC9;
 }
+
+.ref-tab {
+    border-color: #E5DEC9;
+}
+
+.ref-tab:hover {
+    background: #FCF7E8;
+    border-color: var(--primary);
+    color: var(--primary-dark);
+}
+
+.kontrak-field input,
+.kontrak-field select {
+    border-color: #E5DEC9;
+}
+
+.kontrak-field input:focus,
+.kontrak-field select:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(197, 155, 39, .16);
+}

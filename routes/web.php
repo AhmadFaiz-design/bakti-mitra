@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Ppk\DashboardController as PpkDashboardController;
 use App\Http\Controllers\Ppk\KontrakController as PpkKontrakController;
 use App\Http\Controllers\Ppk\PenugasanController as PpkPenugasanController;
+use App\Http\Controllers\Ppk\ReferensiPenugasanController as PpkReferensiController;
 
 /*
  | Halaman awal selalu diarahkan ke /login.
@@ -209,5 +210,18 @@ Route::middleware(['auth', 'role:ppk'])->group(function () {
             ->name('kontrak.verifikasi-massal');
         Route::get('/kontrak/{kontrak}/spk', [PpkKontrakController::class, 'cetakSpk'])
             ->whereNumber('kontrak')->name('kontrak.spk');
+
+        Route::put('/penugasan/{penugasan}/petugas-massal', [PpkPenugasanController::class, 'updatePetugasMassal'])
+            ->whereNumber('penugasan')->name('penugasan.petugas.update-massal');
+
+        // Referensi Penugasan (KRO, Komponen, Satuan, RO Pulsa) - Khusus PPK
+        Route::get('/referensi', [PpkReferensiController::class, 'index'])->name('referensi');
+        Route::post('/referensi', [PpkReferensiController::class, 'store'])->name('referensi.simpan');
+        Route::put('/referensi/{referensi}', [PpkReferensiController::class, 'update'])
+            ->whereNumber('referensi')->name('referensi.update');
+        Route::patch('/referensi/{referensi}/toggle', [PpkReferensiController::class, 'toggle'])
+            ->whereNumber('referensi')->name('referensi.toggle');
+        Route::delete('/referensi/{referensi}', [PpkReferensiController::class, 'destroy'])
+            ->whereNumber('referensi')->name('referensi.hapus');
     });
 });
