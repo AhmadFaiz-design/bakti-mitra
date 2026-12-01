@@ -44,6 +44,18 @@
                             title="NIP harus 18 digit angka" inputmode="numeric" required>
                     </div>
 
+                    <div class="form-group">
+                        <label for="jabatan">Jabatan</label>
+                        <input type="text" id="jabatan" name="jabatan" value="{{ old('jabatan') }}"
+                            placeholder="Contoh: Statistisi Ahli Muda" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="nama_tim">Nama Tim</label>
+                        <input type="text" id="nama_tim" name="nama_tim" value="{{ old('nama_tim') }}"
+                            placeholder="Contoh: Tim Statistik Sosial" required>
+                    </div>
+
                     <div class="form-group full-width">
                         <label for="email">Email (opsional)</label>
                         <input type="email" id="email" name="email" value="{{ old('email') }}"

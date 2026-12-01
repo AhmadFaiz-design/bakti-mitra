@@ -81,7 +81,7 @@
                     <use href="#i-search" />
                 </svg>
                 <input id="searchKoor" type="search" name="q" value="{{ $q }}"
-                    placeholder="Cari nama atau NIP koordinator..." autocomplete="off">
+                    placeholder="Cari nama, NIP, jabatan, atau nama tim..." autocomplete="off">
             </label>
         </form>
 
@@ -139,6 +139,7 @@
                         <th>Profile</th>
                         <th>Nama</th>
                         <th>NIP / ID</th>
+                        <th>Jabatan &amp; Tim</th>
                         <th>Jumlah Pekerjaan</th>
                         <th>Jumlah Mitra</th>
                         <th>Status</th>
@@ -152,6 +153,8 @@
                             $jumlahPekerjaanBaris = (int) $k->jumlah_pekerjaan;
                             $jumlahMitraBaris = (int) $k->jumlah_mitra;
                             $tugas = $pekerjaanPerKoordinator[$k->id] ?? [];
+                            $jabatan = $k->profilKoordinator?->jabatan ?: '-';
+                            $namaTim = $k->profilKoordinator?->nama_tim ?: '-';
                         @endphp
                         <tr>
                             <td>
@@ -172,6 +175,11 @@
                             <td class="id-cell">{{ $k->username }}</td>
 
                             <td>
+                                <span class="profile-name">{{ $jabatan }}</span>
+                                <span class="cell-sub">{{ $namaTim }}</span>
+                            </td>
+
+                            <td>
                                 <span class="profile-name">{{ $jumlahPekerjaanBaris }} pekerjaan</span>
                             </td>
 
@@ -190,7 +198,8 @@
                             <td class="action-cell">
                                 <button type="button" class="action-btn" aria-label="Detail {{ $k->name }}"
                                     aria-haspopup="true" aria-expanded="false" data-nama="{{ $k->name }}"
-                                    data-username="{{ $k->username }}" data-pekerjaan="{{ $jumlahPekerjaanBaris }}"
+                                    data-username="{{ $k->username }}" data-jabatan="{{ $jabatan }}"
+                                    data-tim="{{ $namaTim }}" data-pekerjaan="{{ $jumlahPekerjaanBaris }}"
                                     data-mitra="{{ $jumlahMitraBaris }}" data-tugas="{{ json_encode($tugas) }}"
                                     data-edit-url="{{ Route::has('admin.koordinator.edit') ? route('admin.koordinator.edit', $k->id) : '' }}"
                                     data-delete-url="{{ route('admin.koordinator.destroy', $k->id) }}">
@@ -200,7 +209,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" style="text-align:center;padding:24px">
+                            <td colspan="9" style="text-align:center;padding:24px">
                                 @if ($q !== '')
                                     Tidak ada koordinator yang cocok dengan "{{ $q }}".
                                 @else
@@ -280,6 +289,16 @@
             <div class="pop-field">
                 <span class="pop-label">NIP / ID</span>
                 <strong class="pop-value" id="popUsername"></strong>
+            </div>
+            <div class="pop-row">
+                <div class="pop-field">
+                    <span class="pop-label">Jabatan</span>
+                    <strong class="pop-value" id="popJabatan"></strong>
+                </div>
+                <div class="pop-field">
+                    <span class="pop-label">Nama Tim</span>
+                    <strong class="pop-value" id="popTim"></strong>
+                </div>
             </div>
             <div class="pop-field">
                 <span class="pop-label">Jumlah Mitra</span>
@@ -431,48 +450,50 @@
     @push('scripts')
         <script>
             /* ===== Pencarian otomatis tanpa perlu menekan Enter ===== */
-                (function() {
-                    const input = document.getElementById('searchKoor');
-                    if (!input || !input.form) return;
+            (function() {
+                const input = document.getElementById('searchKoor');
+                if (!input || !input.form) return;
 
-                    const form = input.form;
-                    const nilaiAwal = input.value.trim();
-                    const KUNCI_FOKUS = 'fokusPencarianKoor';
-                    let timer = null;
+                const form = input.form;
+                const nilaiAwal = input.value.trim();
+                const KUNCI_FOKUS = 'fokusPencarianKoor';
+                let timer = null;
 
-                    // Kembalikan fokus & posisi kursor setelah reload
-                    try {
-                        if (sessionStorage.getItem(KUNCI_FOKUS) === '1') {
-                            sessionStorage.removeItem(KUNCI_FOKUS);
-                            input.focus({ preventScroll: true });
-                            const len = input.value.length;
-                            input.setSelectionRange(len, len);
-                        }
-                    } catch (e) {}
-
-                    function kirim() {
-                        clearTimeout(timer);
-                        if (input.value.trim() === nilaiAwal) return;
-
-                        try {
-                            sessionStorage.setItem(KUNCI_FOKUS, '1');
-                        } catch (e) {}
-                        form.submit();
+                // Kembalikan fokus & posisi kursor setelah reload
+                try {
+                    if (sessionStorage.getItem(KUNCI_FOKUS) === '1') {
+                        sessionStorage.removeItem(KUNCI_FOKUS);
+                        input.focus({
+                            preventScroll: true
+                        });
+                        const len = input.value.length;
+                        input.setSelectionRange(len, len);
                     }
+                } catch (e) {}
 
-                    input.addEventListener('input', () => {
-                        clearTimeout(timer);
-                        const jeda = input.value.trim() === '' ? 150 : 450;
-                        timer = setTimeout(kirim, jeda);
-                    });
+                function kirim() {
+                    clearTimeout(timer);
+                    if (input.value.trim() === nilaiAwal) return;
 
-                    form.addEventListener('submit', () => {
-                        clearTimeout(timer);
-                        try {
-                            sessionStorage.setItem(KUNCI_FOKUS, '1');
-                        } catch (e) {}
-                    });
-                })();
+                    try {
+                        sessionStorage.setItem(KUNCI_FOKUS, '1');
+                    } catch (e) {}
+                    form.submit();
+                }
+
+                input.addEventListener('input', () => {
+                    clearTimeout(timer);
+                    const jeda = input.value.trim() === '' ? 150 : 450;
+                    timer = setTimeout(kirim, jeda);
+                });
+
+                form.addEventListener('submit', () => {
+                    clearTimeout(timer);
+                    try {
+                        sessionStorage.setItem(KUNCI_FOKUS, '1');
+                    } catch (e) {}
+                });
+            })();
 
             /* Popover detail koordinator */
             (function() {
@@ -511,6 +532,8 @@
 
                     document.getElementById('popNama').textContent = btn.dataset.nama;
                     document.getElementById('popUsername').textContent = btn.dataset.username;
+                    document.getElementById('popJabatan').textContent = btn.dataset.jabatan || '-';
+                    document.getElementById('popTim').textContent = btn.dataset.tim || '-';
                     document.getElementById('popMitra').textContent = btn.dataset.mitra + ' mitra';
                     document.getElementById('popPekerjaan').textContent = btn.dataset.pekerjaan + ' pekerjaan';
 

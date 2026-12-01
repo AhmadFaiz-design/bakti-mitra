@@ -13,6 +13,7 @@ use Dompdf\Dompdf;
 use Dompdf\Options;
 use Illuminate\Database\Eloquent\Builder;
 use Carbon\Carbon;
+use App\Models\Koordinator;
 
 class KoordinatorController extends Controller
 {
@@ -191,6 +192,7 @@ class KoordinatorController extends Controller
 
         $query = User::query()
             ->where('role', 'koordinator')
+            ->with('profilKoordinator')
             ->select('users.*')
             ->selectRaw("$pekerjaanSql as jumlah_pekerjaan")
             ->selectRaw("$mitraSql as jumlah_mitra");
@@ -202,7 +204,10 @@ class KoordinatorController extends Controller
         if ($q !== '') {
             $query->where(function ($w) use ($q) {
                 $w->where('users.name', 'like', "%{$q}%")
-                    ->orWhere('users.username', 'like', "%{$q}%");
+                    ->orWhere('users.username', 'like', "%{$q}%")
+                    ->orWhereHas('profilKoordinator', fn($k) => $k
+                        ->where('jabatan', 'like', "%{$q}%")
+                        ->orWhere('nama_tim', 'like', "%{$q}%"));
             });
         }
 
@@ -259,7 +264,7 @@ class KoordinatorController extends Controller
                 $out = fopen('php://output', 'w');
                 fwrite($out, "\xEF\xBB\xBF");
 
-                fputcsv($out, ['No', 'Nama', 'NIP / ID', 'Email', 'Jumlah Pekerjaan', 'Jumlah Mitra', 'Status'], ';', '"', '');
+                fputcsv($out, ['No', 'Nama', 'NIP / ID', 'Email', 'Jabatan', 'Nama Tim', 'Jumlah Pekerjaan', 'Jumlah Mitra', 'Status'], ';', '"', '');
 
                 foreach ($daftar as $i => $k) {
                     fputcsv($out, [
@@ -267,6 +272,8 @@ class KoordinatorController extends Controller
                         $k->name,
                         '="' . $k->username . '"',
                         $k->email,
+                        $k->profilKoordinator?->jabatan ?? '-',
+                        $k->profilKoordinator?->nama_tim ?? '-',
                         (int) $k->jumlah_pekerjaan,
                         (int) $k->jumlah_mitra,
                         $k->is_active ? 'Aktif' : 'Tidak Aktif',
@@ -369,30 +376,43 @@ class KoordinatorController extends Controller
     }
 
     /** Simpan akun koordinator baru */
+    /** Simpan akun koordinator baru beserta profil jabatan & nama tim */
     public function store(Request $request)
     {
         $data = $request->validate([
             'nama'     => 'required|string|max:150',
             'nip'      => 'required|digits:18|unique:users,username',
             'email'    => 'nullable|email|max:255|unique:users,email',
+            'jabatan'  => 'required|string|max:150',
+            'nama_tim' => 'required|string|max:150',
             'password' => 'required|string|min:8|confirmed',
         ], [
             'nip.digits'         => 'NIP harus 18 digit angka.',
             'nip.unique'         => 'NIP sudah terdaftar.',
             'email.unique'       => 'Email sudah dipakai akun lain.',
+            'jabatan.required'   => 'Jabatan wajib diisi.',
+            'nama_tim.required'  => 'Nama tim wajib diisi.',
             'password.min'       => 'Password minimal 8 karakter.',
             'password.confirmed' => 'Konfirmasi password tidak sama.',
         ]);
 
         try {
-            User::create([
-                'name'      => $data['nama'],
-                'username'  => $data['nip'],
-                'email'     => $data['email'] ?? null,
-                'password'  => $data['password'], // otomatis di-hash oleh model
-                'role'      => 'koordinator',
-                'is_active' => true,
-            ]);
+            DB::transaction(function () use ($data) {
+                $user = User::create([
+                    'name'      => $data['nama'],
+                    'username'  => $data['nip'],
+                    'email'     => $data['email'] ?? null,
+                    'password'  => $data['password'],
+                    'role'      => 'koordinator',
+                    'is_active' => true,
+                ]);
+
+                Koordinator::create([
+                    'user_id'  => $user->id,
+                    'jabatan'  => $data['jabatan'],
+                    'nama_tim' => $data['nama_tim'],
+                ]);
+            });
         } catch (\Throwable $e) {
             report($e);
 
@@ -410,11 +430,12 @@ class KoordinatorController extends Controller
     public function edit(User $koordinator)
     {
         $this->pastikanKoordinator($koordinator);
+        $koordinator->load('profilKoordinator');
 
         return view('admin.edit-koor', compact('koordinator'));
     }
 
-    /** Simpan perubahan akun koordinator */
+    /** Simpan perubahan akun koordinator & profilnya */
     public function update(Request $request, User $koordinator)
     {
         $this->pastikanKoordinator($koordinator);
@@ -423,6 +444,8 @@ class KoordinatorController extends Controller
             'nama'      => 'required|string|max:150',
             'nip'       => ['required', 'digits:18', Rule::unique('users', 'username')->ignore($koordinator->id)],
             'email'     => ['nullable', 'email', 'max:255', Rule::unique('users', 'email')->ignore($koordinator->id)],
+            'jabatan'   => 'nullable|string|max:150',
+            'nama_tim'  => 'nullable|string|max:150',
             'is_active' => 'required|in:0,1',
             'password'  => 'nullable|string|min:8|confirmed',
         ], [
@@ -434,19 +457,28 @@ class KoordinatorController extends Controller
         ]);
 
         try {
-            $akun = [
-                'name'      => $data['nama'],
-                'username'  => $data['nip'],
-                'email'     => $data['email'] ?? null,
-                'is_active' => (bool) (int) $data['is_active'],
-            ];
+            DB::transaction(function () use ($data, $koordinator) {
+                $akun = [
+                    'name'      => $data['nama'],
+                    'username'  => $data['nip'],
+                    'email'     => $data['email'] ?? null,
+                    'is_active' => (bool) (int) $data['is_active'],
+                ];
 
-            // Password hanya diubah jika diisi
-            if (!empty($data['password'])) {
-                $akun['password'] = $data['password']; // otomatis di-hash oleh model
-            }
+                if (!empty($data['password'])) {
+                    $akun['password'] = $data['password'];
+                }
 
-            $koordinator->update($akun);
+                $koordinator->update($akun);
+
+                Koordinator::updateOrCreate(
+                    ['user_id' => $koordinator->id],
+                    [
+                        'jabatan'  => $data['jabatan'] ?? null,
+                        'nama_tim' => $data['nama_tim'] ?? null,
+                    ]
+                );
+            });
         } catch (\Throwable $e) {
             report($e);
 
@@ -455,7 +487,6 @@ class KoordinatorController extends Controller
                 ->withErrors(['server' => 'Gagal menyimpan perubahan: ' . $e->getMessage()]);
         }
 
-        // Kembali ke tab status yang sesuai, agar baris yang diedit tetap terlihat
         return redirect()
             ->route('admin.datakoor', ['status' => $data['is_active'] ? 'active' : 'inactive'])
             ->with('sukses', 'Data koordinator "' . $data['nama'] . '" berhasil diperbarui.');
