@@ -8,6 +8,20 @@
                 const toggle = document.getElementById('filterToggle');
                 if (!panel || !form || !overlay || !toggle) return;
 
+                const filterBody = panel.querySelector('.filter-body');
+
+                function posisikanMenu(triggerEl, menuEl) {
+                    menuEl.classList.remove('up');
+                    if (!filterBody) return;
+                    const bodyRect = filterBody.getBoundingClientRect();
+                    const trigRect = triggerEl.getBoundingClientRect();
+                    const ruangBawah = bodyRect.bottom - trigRect.bottom;
+                    const ruangAtas = trigRect.top - bodyRect.top;
+                    if (ruangBawah < 190 && ruangAtas > ruangBawah) {
+                        menuEl.classList.add('up');
+                    }
+                }
+
                 /* ===== Buka / tutup panel ===== */
                 function buka() {
                     panel.classList.add('open');
@@ -17,6 +31,7 @@
                 }
 
                 function tutup() {
+                    tutupSemuaDropdown();
                     panel.classList.remove('open');
                     overlay.classList.remove('open');
                     panel.setAttribute('aria-hidden', 'true');
@@ -24,16 +39,12 @@
                 }
                 toggle.addEventListener('click', buka);
                 overlay.addEventListener('click', tutup);
-                document.getElementById('filterCancel').addEventListener('click', tutup);
-                document.addEventListener('keydown', e => {
-                    if (e.key === 'Escape') tutup();
-                });
+                document.getElementById('filterCancel')?.addEventListener('click', tutup);
 
                 /* ===== Slider rentang: digeser atau diketik ===== */
                 const angka = v => parseInt(String(v).replace(/\D/g, ''), 10) || 0;
                 const titik = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
                 const batas = (n, a, b) => Math.min(Math.max(n, a), b);
-                // lebar kolom angka mengikuti isinya
                 const ukur = t => {
                     t.style.width = Math.max(2, t.value.length + 1) + 'ch';
                 };
@@ -65,7 +76,6 @@
                         const a = (lo - min) / lebar;
                         slider.style.setProperty('--lo-n', a);
                         slider.style.setProperty('--hi-n', (hi - min) / lebar);
-                        // jika dua thumb bertumpuk di sisi kanan, thumb kiri harus di atas agar bisa digeser
                         rLo.style.zIndex = a > 0.5 ? 4 : 3;
                         rHi.style.zIndex = 3;
                     }
@@ -89,7 +99,6 @@
                         hi = Math.max(batas(tHi.value === '' ? max : angka(tHi.value), min, max), lo);
                         gambar(false);
                     });
-                    // saat selesai mengetik, rapikan teks sesuai batas
                     tLo.addEventListener('change', () => gambar(true));
                     tHi.addEventListener('change', () => gambar(true));
                     [tLo, tHi].forEach(t => t.addEventListener('focus', () => t.select()));
@@ -97,7 +106,6 @@
                     gambar(true);
 
                     return {
-                        // Nilai di ujung rentang tidak dikirim (artinya: tanpa batas)
                         siap() {
                             tLo.disabled = lo <= min;
                             tHi.disabled = hi >= max;
@@ -148,7 +156,66 @@
                     };
                 });
 
-                /* ===== Cari -> chip (Tugas, Pekerjaan, Koordinator) ===== */
+                /* ===== Custom dropdown pill (Bulan) ===== */
+                const kelompokSelect = [...form.querySelectorAll('[data-filter-dropdown]')].map(kotak => {
+                    const placeholder = kotak.dataset.placeholder || 'Pilih';
+                    const wrap = kotak.querySelector('.filter-select-wrap');
+                    const input = kotak.querySelector('input[type="hidden"]');
+                    const btn = kotak.querySelector('.filter-select-btn');
+                    const textEl = kotak.querySelector('.filter-select-text');
+                    const menu = kotak.querySelector('.filter-select-menu');
+                    const opts = [...menu.querySelectorAll('.filter-select-opt')];
+
+                    function tutupMenu() {
+                        menu.hidden = true;
+                        wrap.classList.remove('is-open');
+                        btn.setAttribute('aria-expanded', 'false');
+                    }
+
+                    function setNilai(val) {
+                        input.value = val;
+                        const terpilih = opts.find(o => o.dataset.value === val);
+                        opts.forEach(o => o.classList.toggle('active', o === terpilih));
+
+                        if (val === '' || !terpilih) {
+                            textEl.textContent = placeholder;
+                            btn.classList.add('is-empty');
+                        } else {
+                            textEl.textContent = terpilih.textContent.trim();
+                            btn.classList.remove('is-empty');
+                        }
+                    }
+
+                    btn.addEventListener('click', e => {
+                        e.stopPropagation();
+                        const akanBuka = menu.hidden;
+                        tutupSemuaDropdown();
+                        if (akanBuka) {
+                            menu.hidden = false;
+                            wrap.classList.add('is-open');
+                            btn.setAttribute('aria-expanded', 'true');
+                            posisikanMenu(wrap, menu);
+                        }
+                    });
+
+                    menu.addEventListener('click', e => {
+                        const opt = e.target.closest('.filter-select-opt');
+                        if (!opt) return;
+                        setNilai(opt.dataset.value);
+                        tutupMenu();
+                    });
+
+                    return {
+                        tutupMenu,
+                        terbuka: () => !menu.hidden,
+                        kosongkan: () => {
+                            setNilai('');
+                            tutupMenu();
+                        }
+                    };
+                });
+
+                /* ===== Cari -> chip melayang (Pekerjaan, Koordinator) ===== */
                 const kelompokTugas = [...form.querySelectorAll('[data-tugas]')].map(kotak => {
                     const namaField = kotak.dataset.nama;
                     const banyak = kotak.dataset.banyak === '1';
@@ -157,7 +224,9 @@
                         opsi = JSON.parse(kotak.dataset.opsi || '[]');
                     } catch (e) {}
 
+                    const field = kotak.querySelector('.tugas-field');
                     const cari = kotak.querySelector('.tugas-search input');
+                    const chev = kotak.querySelector('.tugas-chev');
                     const saran = kotak.querySelector('.tugas-saran');
                     const chips = kotak.querySelector('.filter-chips');
                     let indeks = -1;
@@ -167,10 +236,15 @@
                     }).t;
                     const dipilih = () => [...chips.querySelectorAll('.filter-chip')].map(c => c.dataset.nilai);
 
+                    function tutupSaran() {
+                        saran.hidden = true;
+                        field?.classList.remove('is-open');
+                    }
+
                     function tambahChip(nilai) {
                         nilai = String(nilai || '');
                         if (!nilai || chips.querySelector('[data-nilai="' + CSS.escape(nilai) + '"]')) return;
-                        if (!banyak) chips.innerHTML = ''; // pilihan tunggal: ganti chip lama
+                        if (!banyak) chips.innerHTML = '';
 
                         const label = labelDari(nilai);
 
@@ -199,10 +273,11 @@
                     function pilih(nilai) {
                         tambahChip(nilai);
                         cari.value = '';
-                        saran.hidden = true;
+                        tutupSaran();
                     }
 
                     function isiSaran() {
+                        kelompokSelect.forEach(s => s.tutupMenu());
                         const kata = cari.value.trim().toLowerCase();
                         const sudah = dipilih();
                         const cocok = opsi.filter(o =>
@@ -231,15 +306,24 @@
                                 saran.appendChild(li);
                             });
                         }
+
                         saran.hidden = false;
+                        field?.classList.add('is-open');
+                        if (field) posisikanMenu(field, saran);
                     }
 
-                    // jaga fokus tetap di kolom cari saat daftar diklik atau digulir
                     saran.addEventListener('mousedown', e => e.preventDefault());
                     cari.addEventListener('focus', isiSaran);
                     cari.addEventListener('input', isiSaran);
-                    cari.addEventListener('blur', () => {
-                        saran.hidden = true;
+                    cari.addEventListener('blur', tutupSaran);
+
+                    /* Klik panah v saat terbuka -> tutup */
+                    chev?.addEventListener('mousedown', e => {
+                        if (!saran.hidden) {
+                            e.preventDefault();
+                            tutupSaran();
+                            cari.blur();
+                        }
                     });
 
                     cari.addEventListener('keydown', e => {
@@ -254,12 +338,12 @@
                                 block: 'nearest'
                             });
                         } else if (e.key === 'Enter') {
-                            e.preventDefault(); // jangan kirim form
+                            e.preventDefault();
                             const target = item[indeks] || item[0];
                             if (target && !saran.hidden) pilih(target.dataset.v);
                         } else if (e.key === 'Escape' && !saran.hidden) {
-                            e.stopPropagation(); // tutup daftar saja, panel tetap terbuka
-                            saran.hidden = true;
+                            e.stopPropagation();
+                            tutupSaran();
                         }
                     });
 
@@ -268,28 +352,50 @@
                     } catch (e) {}
 
                     return {
+                        tutupSaran,
+                        terbuka: () => !saran.hidden,
                         kosongkan() {
                             chips.innerHTML = '';
                             cari.value = '';
-                            saran.hidden = true;
+                            tutupSaran();
                         }
                     };
+                });
+
+                function tutupSemuaDropdown() {
+                    kelompokSelect.forEach(s => s.tutupMenu());
+                    kelompokTugas.forEach(t => t.tutupSaran());
+                }
+
+                panel.addEventListener('click', e => {
+                    if (!e.target.closest('[data-filter-dropdown]')) {
+                        kelompokSelect.forEach(s => s.tutupMenu());
+                    }
+                });
+
+                document.addEventListener('keydown', e => {
+                    if (e.key !== 'Escape') return;
+                    if (kelompokSelect.some(s => s.terbuka()) || kelompokTugas.some(t => t.terbuka())) {
+                        tutupSemuaDropdown();
+                        return;
+                    }
+                    if (panel.classList.contains('open')) tutup();
                 });
 
                 /* ===== Kirim & reset ===== */
                 form.addEventListener('submit', () => {
                     rentang.forEach(r => r.siap());
-                    // kembalikan tampilan setelah data diambil (jaga jika halaman dipulihkan dari cache)
                     setTimeout(() => rentang.forEach(r => r.pulih()), 0);
                 });
                 window.addEventListener('pageshow', e => {
                     if (e.persisted) rentang.forEach(r => r.pulih());
                 });
 
-                document.getElementById('filterReset').addEventListener('click', () => {
+                document.getElementById('filterReset')?.addEventListener('click', () => {
                     rentang.forEach(r => r.reset());
                     kelompokChip.forEach(c => c.kosongkan());
                     kelompokTugas.forEach(t => t.kosongkan());
+                    kelompokSelect.forEach(s => s.kosongkan());
                     rentang.forEach(r => r.siap());
                     form.submit();
                 });

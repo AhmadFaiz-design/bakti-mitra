@@ -366,12 +366,12 @@
             <input type="hidden" name="honor_mode" value="rentang" id="honorMode">
 
             <div class="filter-body">
-                <h2 class="filter-title">Filter Mitra</h2>
-
-                <x-admin.filter-tugas judul="Bulan" placeholder="Cari Bulan / Tahun" nama="bulan"
-                    :banyak="false" :opsi="$daftarBulan" :dipilih="$bulan !== '' ? [$bulan] : []" />
+                <h2 class="filter-title">Filter</h2>
 
                 <x-admin.filter-wilayah :opsi="$opsiWilayah" :dipilih="request('wilayah')" />
+
+                <x-admin.filter-tugas judul="Bulan" placeholder="Pilih Bulan" nama="bulan" :banyak="false"
+                    :dropdown="true" :opsi="$daftarBulan" :dipilih="$bulan !== '' ? [$bulan] : []" />
 
                 <x-admin.filter-tugas judul="Pekerjaan" placeholder="Cari Pekerjaan" :opsi="$opsiTugas"
                     :dipilih="$tugasDipilih" />
@@ -382,14 +382,19 @@
             </div>
 
             <div class="filter-footer">
-                <button type="button" class="filter-reset" id="filterReset">
+                <button type="button" class="filter-reset-circle" id="filterReset" title="Reset Filter"
+                    aria-label="Reset Filter">
                     <svg viewBox="0 0 24 24">
                         <path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5" />
                     </svg>
-                    Reset
                 </button>
-                <button type="button" class="btn-cancel" id="filterCancel">Cancel</button>
-                <button type="submit" class="btn-apply">Terapkan</button>
+                <button type="button" class="outline-btn filter-cancel-btn" id="filterCancel">Batal</button>
+                <button type="submit" class="dark-pill-btn filter-apply-btn">
+                    <span>Terapkan</span>
+                    <svg viewBox="0 0 24 24">
+                        <path d="M5 12.5l4.5 4.5L19 7.5" />
+                    </svg>
+                </button>
             </div>
         </form>
     </aside>
@@ -465,50 +470,51 @@
 
     @push('scripts')
         <script>
-
             /* ===== Pencarian otomatis tanpa perlu menekan Enter ===== */
-                (function() {
-                    const input = document.getElementById('searchMitra');
-                    if (!input || !input.form) return;
+            (function() {
+                const input = document.getElementById('searchMitra');
+                if (!input || !input.form) return;
 
-                    const form = input.form;
-                    const nilaiAwal = input.value.trim();
-                    const KUNCI_FOKUS = 'fokusPencarianMitra';
-                    let timer = null;
+                const form = input.form;
+                const nilaiAwal = input.value.trim();
+                const KUNCI_FOKUS = 'fokusPencarianMitra';
+                let timer = null;
 
-                    // Kembalikan fokus & posisi kursor setelah reload
-                    try {
-                        if (sessionStorage.getItem(KUNCI_FOKUS) === '1') {
-                            sessionStorage.removeItem(KUNCI_FOKUS);
-                            input.focus({ preventScroll: true });
-                            const len = input.value.length;
-                            input.setSelectionRange(len, len);
-                        }
-                    } catch (e) {}
-
-                    function kirim() {
-                        clearTimeout(timer);
-                        if (input.value.trim() === nilaiAwal) return;
-
-                        try {
-                            sessionStorage.setItem(KUNCI_FOKUS, '1');
-                        } catch (e) {}
-                        form.submit();
+                // Kembalikan fokus & posisi kursor setelah reload
+                try {
+                    if (sessionStorage.getItem(KUNCI_FOKUS) === '1') {
+                        sessionStorage.removeItem(KUNCI_FOKUS);
+                        input.focus({
+                            preventScroll: true
+                        });
+                        const len = input.value.length;
+                        input.setSelectionRange(len, len);
                     }
+                } catch (e) {}
 
-                    input.addEventListener('input', () => {
-                        clearTimeout(timer);
-                        const jeda = input.value.trim() === '' ? 150 : 450;
-                        timer = setTimeout(kirim, jeda);
-                    });
+                function kirim() {
+                    clearTimeout(timer);
+                    if (input.value.trim() === nilaiAwal) return;
 
-                    form.addEventListener('submit', () => {
-                        clearTimeout(timer);
-                        try {
-                            sessionStorage.setItem(KUNCI_FOKUS, '1');
-                        } catch (e) {}
-                    });
-                })();
+                    try {
+                        sessionStorage.setItem(KUNCI_FOKUS, '1');
+                    } catch (e) {}
+                    form.submit();
+                }
+
+                input.addEventListener('input', () => {
+                    clearTimeout(timer);
+                    const jeda = input.value.trim() === '' ? 150 : 450;
+                    timer = setTimeout(kirim, jeda);
+                });
+
+                form.addEventListener('submit', () => {
+                    clearTimeout(timer);
+                    try {
+                        sessionStorage.setItem(KUNCI_FOKUS, '1');
+                    } catch (e) {}
+                });
+            })();
             /* Popover aksi mitra */
             (function() {
                 const pop = document.getElementById('mitraPopover');

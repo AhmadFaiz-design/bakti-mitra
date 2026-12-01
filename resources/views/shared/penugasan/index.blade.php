@@ -533,34 +533,40 @@
                 <input type="hidden" name="honor_mode" value="rentang" id="honorMode">
 
                 <div class="filter-body">
-                    <h2 class="filter-title">Filter Penugasan</h2>
-
-                    <x-admin.filter-tugas judul="Bulan" placeholder="Cari Bulan / Tahun" nama="bulan"
-                        :banyak="false" :opsi="$daftarBulan" :dipilih="$bulan !== '' ? [$bulan] : []" />
+                    <h2 class="filter-title">Filter</h2>
 
                     <x-admin.filter-wilayah :opsi="$daftarWilayah" :dipilih="request('wilayah')" />
+
+                    <x-admin.filter-tugas judul="Bulan" placeholder="Pilih Bulan" nama="bulan" :banyak="false"
+                        :dropdown="true" :opsi="$daftarBulan" :dipilih="$bulan !== '' ? [$bulan] : []" />
 
                     @if ($bisaPilihKoordinator)
                         <x-admin.filter-tugas judul="Koordinator" placeholder="Cari Koordinator" nama="koordinator"
                             :banyak="false" :opsi="collect($daftarKoordinator)->map(fn($k) => ['v' => $k->id, 't' => $k->name])" :dipilih="request()->filled('koordinator') ? [request('koordinator')] : []" />
                     @endif
 
-                    <x-admin.filter-tugas judul="Tugas" placeholder="Cari Tugas" :opsi="$daftarTugas" :dipilih="$tugasDipilih" />
+                    <x-admin.filter-tugas judul="Pekerjaan" placeholder="Cari Pekerjaan" :opsi="$daftarTugas"
+                        :dipilih="$tugasDipilih" />
 
-                    <x-admin.filter-range judul="Rentang Total Honor" :max="$honorBatas" :dari="$honorDari"
-                        :sampai="$honorSampai" nama-dari="honor_dari" nama-sampai="honor_sampai" :step="10000"
-                        :rupiah="true" mode-id="honorMode" />
+                    <x-admin.filter-range judul="Rentang Honor" :max="$honorBatas" :dari="$honorDari" :sampai="$honorSampai"
+                        nama-dari="honor_dari" nama-sampai="honor_sampai" :step="10000" :rupiah="true"
+                        mode-id="honorMode" />
                 </div>
 
                 <div class="filter-footer">
-                    <button type="button" class="filter-reset" id="filterReset">
+                    <button type="button" class="filter-reset-circle" id="filterReset" title="Reset Filter"
+                        aria-label="Reset Filter">
                         <svg viewBox="0 0 24 24">
                             <path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5" />
                         </svg>
-                        Reset
                     </button>
-                    <button type="button" class="btn-cancel" id="filterCancel">Cancel</button>
-                    <button type="submit" class="btn-apply">Terapkan</button>
+                    <button type="button" class="outline-btn filter-cancel-btn" id="filterCancel">Batal</button>
+                    <button type="submit" class="dark-pill-btn filter-apply-btn">
+                        <span>Terapkan</span>
+                        <svg viewBox="0 0 24 24">
+                            <path d="M5 12.5l4.5 4.5L19 7.5" />
+                        </svg>
+                    </button>
                 </div>
             </form>
         </aside>
@@ -647,7 +653,6 @@
 
         @push('scripts')
             <script>
-
                 /* ===== Pencarian otomatis tanpa perlu menekan Enter ===== */
                 (function() {
                     const input = document.getElementById('searchPenugasan');
@@ -662,7 +667,9 @@
                     try {
                         if (sessionStorage.getItem(KUNCI_FOKUS) === '1') {
                             sessionStorage.removeItem(KUNCI_FOKUS);
-                            input.focus({ preventScroll: true });
+                            input.focus({
+                                preventScroll: true
+                            });
                             const len = input.value.length;
                             input.setSelectionRange(len, len);
                         }

@@ -1966,12 +1966,12 @@ a.page-btn:hover {
     right: 14px;
     bottom: 14px;
     z-index: 120;
-    width: 380px;
+    width: 350px;
     max-width: calc(100vw - 28px);
-    border-radius: var(--radius);
+    border-radius: 26px;
     background: var(--white);
-    border: 1px solid var(--tint);
-    box-shadow: 0 12px 32px rgba(31, 26, 61, .18);
+    border: 1px solid var(--border);
+    box-shadow: 0 18px 42px rgba(138, 121, 241, .16);
     transform: translateX(calc(100% + 28px));
     visibility: hidden;
     transition: transform .3s ease, visibility .3s;
@@ -1995,67 +1995,65 @@ a.page-btn:hover {
     padding: 24px 22px 14px;
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 20px;
     scrollbar-width: thin;
     scrollbar-color: var(--tint) transparent;
 }
 
-/* Judul + ikon filter (ikon dibuat lewat CSS) */
+/* Judul Filter */
 .filter-title {
     flex: none;
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
+    margin-bottom: 2px;
     font-size: 16px;
-    font-weight: 500;
+    font-weight: 600;
+    color: var(--ink);
 }
 
 .filter-title::before {
     content: "";
     flex: none;
-    width: 20px;
-    height: 20px;
+    width: 19px;
+    height: 19px;
     background: currentColor;
     -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'><path d='M4 7h16M7 12h10M10 17h4'/></svg>") center / contain no-repeat;
     mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'><path d='M4 7h16M7 12h10M10 17h4'/></svg>") center / contain no-repeat;
 }
 
-/* Kartu bagian: judul berlatar ungu muda, isi putih */
+/* Bagian filter bersih tanpa kotak */
 .filter-section {
     flex: none;
     display: flex;
     flex-direction: column;
-    padding-bottom: 16px;
-    border: 1px solid var(--tint);
-    border-radius: 14px;
-    overflow: hidden;
-    background: var(--white);
+    gap: 10px;
+    padding: 0;
+    border: 0;
+    background: transparent;
     color: var(--ink);
-}
-
-.filter-section> :not(.filter-label) {
-    margin-left: 22px;
-    margin-right: 22px;
-}
-
-.filter-section>*+* {
-    margin-top: 12px;
-}
-
-.filter-section>.filter-label+* {
-    margin-top: 16px;
 }
 
 .filter-label {
-    display: block;
-    padding: 7px 22px;
-    background: var(--tint);
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 0;
+    background: transparent;
     color: var(--ink);
-    font-size: 13px;
+    font-size: 13.5px;
     font-weight: 500;
 }
 
-/* Chip pilihan (Wilayah) & chip terpilih (Tugas, Koordinator) */
+.filter-label svg {
+    width: 18px;
+    height: 18px;
+    color: var(--ink);
+}
+
+
+
+/* Chip pilihan (Wilayah) & chip terpilih */
 .chip-group,
 .filter-chips {
     display: flex;
@@ -2072,9 +2070,9 @@ a.page-btn:hover {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    height: 28px;
+    height: 30px;
     padding: 0 14px;
-    border: 1px solid #D5D0E5;
+    border: 1px solid #E4E1EE;
     border-radius: 99px;
     background: var(--white);
     color: var(--ink);
@@ -2088,8 +2086,8 @@ a.page-btn:hover {
 
 .chip-opt svg {
     display: none;
-    width: 14px;
-    height: 14px;
+    width: 13px;
+    height: 13px;
     stroke-width: 2.4;
 }
 
@@ -2112,10 +2110,10 @@ a.page-btn:hover {
     outline-offset: 2px;
 }
 
-/* Tombol × berada di kiri teks */
 .filter-chip {
     flex-direction: row-reverse;
     padding: 0 14px 0 10px;
+    background: #F6F5FA;
 }
 
 .filter-chip button {
@@ -2132,21 +2130,148 @@ a.page-btn:hover {
     color: #E5484D;
 }
 
-/* Kolom cari + daftar saran */
+/* Custom Dropdown Select Pill (Bulan) */
+.filter-select-wrap {
+    position: relative;
+}
+
+.filter-select-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    height: 38px;
+    padding: 0 14px 0 16px;
+    border: 1px solid #E4E1EE;
+    border-radius: 99px;
+    background: var(--white);
+    color: var(--ink);
+    font: 400 12.5px 'Poppins', sans-serif;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.filter-select-btn.is-empty {
+    color: #9993AD;
+}
+
+.filter-select-text {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.filter-select-chev,
+.tugas-chev {
+    flex: none;
+    width: 15px;
+    height: 15px;
+    color: var(--muted);
+    transition: transform .2s ease;
+}
+
+.filter-select-wrap.is-open .filter-select-btn,
+.tugas-field.is-open .tugas-search {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(138, 121, 241, .14);
+}
+
+.filter-select-wrap.is-open .filter-select-chev,
+.tugas-field.is-open .tugas-chev {
+    transform: rotate(180deg);
+}
+
+.filter-select-menu,
+.tugas-saran {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    z-index: 30;
+    max-height: 196px;
+    margin: 0;
+    padding: 6px;
+    list-style: none;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--white);
+    box-shadow: 0 12px 28px rgba(31, 26, 61, .12);
+    scrollbar-width: thin;
+    scrollbar-color: var(--tint) transparent;
+}
+
+.filter-select-menu.up,
+.tugas-saran.up {
+    top: auto;
+    bottom: calc(100% + 6px);
+}
+
+.filter-select-menu[hidden],
+.tugas-saran[hidden] {
+    display: none;
+}
+
+.filter-select-opt,
+.tugas-saran button {
+    display: block;
+    width: 100%;
+    padding: 8px 12px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--ink);
+    text-align: left;
+    font: 400 12.5px 'Poppins', sans-serif;
+    cursor: pointer;
+    transition: background .12s ease, color .12s ease;
+}
+
+.filter-select-opt:hover,
+.tugas-saran button:hover,
+.tugas-saran button.aktif {
+    background: #F4F2FC;
+}
+
+.filter-select-opt.active {
+    background: var(--tint);
+    color: var(--primary-dark);
+    font-weight: 600;
+}
+
+.filter-select-menu .kosong,
+.tugas-saran .kosong {
+    padding: 8px 12px;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+/* Kolom cari (Pekerjaan, Koordinator) */
+.tugas-field {
+    position: relative;
+}
+
 .tugas-search {
     display: flex;
     align-items: center;
     gap: 10px;
-    height: 36px;
-    padding: 0 14px;
-    border: 1px solid var(--primary);
+    height: 38px;
+    padding: 0 14px 0 16px;
+    border: 1px solid #E4E1EE;
     border-radius: 99px;
     background: var(--white);
-    color: var(--ink);
+    color: var(--muted);
+    cursor: text;
+    transition: border-color .15s ease, box-shadow .15s ease;
 }
 
 .tugas-search:focus-within {
-    box-shadow: 0 0 0 3px rgba(138, 121, 241, .15);
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(138, 121, 241, .14);
 }
 
 .tugas-search svg {
@@ -2161,60 +2286,19 @@ a.page-btn:hover {
     outline: 0;
     background: transparent;
     color: var(--ink);
-    font: 400 13px 'Poppins', sans-serif;
+    font: 400 12.5px 'Poppins', sans-serif;
 }
 
 .tugas-search input::placeholder {
-    color: var(--ink);
-    opacity: .85;
+    color: #9993AD;
+    opacity: 1;
 }
 
-.tugas-saran {
-    max-height: 168px;
-    padding: 6px;
-    list-style: none;
-    overflow-y: auto;
-    border: 1px solid var(--tint);
-    border-radius: 12px;
-    background: var(--white);
-    box-shadow: 0 6px 18px rgba(31, 26, 61, .08);
-    scrollbar-width: thin;
-    scrollbar-color: var(--border) transparent;
-}
-
-.tugas-saran[hidden] {
-    display: none;
-}
-
-.tugas-saran button {
-    display: block;
-    width: 100%;
-    padding: 8px 10px;
-    border: 0;
-    border-radius: 8px;
-    background: transparent;
-    color: var(--ink);
-    text-align: left;
-    font: 500 12px 'Poppins', sans-serif;
-    cursor: pointer;
-}
-
-.tugas-saran button:hover,
-.tugas-saran button.aktif {
-    background: var(--tint);
-}
-
-.tugas-saran .kosong {
-    padding: 8px 10px;
-    font-size: 12px;
-    color: var(--muted);
-}
-
-/* Slider rentang (Rentang Honor, Pekerjaan, Mitra) */
+/* Slider rentang tipis + thumb hitam ber-ring warna tema */
 .range {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
 }
 
 .range-slider {
@@ -2227,28 +2311,32 @@ a.page-btn:hover {
 .range-slider::before {
     content: "";
     position: absolute;
-    inset: 0;
-    border: 1px solid var(--primary);
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 5px;
+    transform: translateY(-50%);
+    border: 0;
     border-radius: 99px;
-    background: var(--white);
+    background: #E4E1EE;
 }
 
-/* Isi ungu melebar 10px di luar titik tengah thumb, jadi thumb selalu tampak di dalam isi */
 .range-fill {
     position: absolute;
-    top: 0;
-    bottom: 0;
-    left: calc((100% - 20px) * var(--lo-n));
-    right: calc((100% - 20px) * (1 - var(--hi-n)));
+    top: 50%;
+    height: 5px;
+    transform: translateY(-50%);
+    left: calc((100% - 16px) * var(--lo-n));
+    right: calc((100% - 16px) * (1 - var(--hi-n)));
     border-radius: 99px;
-    background: var(--primary);
+    background: #0F0E17;
 }
 
 .range-slider input[type="range"] {
     position: absolute;
     top: 0;
-    left: 5px;
-    width: calc(100% - 10px);
+    left: 0;
+    width: 100%;
     height: 100%;
     margin: 0;
     background: transparent;
@@ -2272,32 +2360,34 @@ a.page-btn:hover {
 
 .range-slider input[type="range"]::-webkit-slider-thumb {
     -webkit-appearance: none;
-    width: 10px;
-    height: 10px;
-    margin-top: 5px;
-    border: 0;
+    width: 16px;
+    height: 16px;
+    margin-top: 2px;
+    border: 2.5px solid var(--primary);
     border-radius: 50%;
-    background: var(--white);
+    background: #0F0E17;
+    box-shadow: 0 2px 6px rgba(15, 14, 23, .22);
     pointer-events: auto;
     cursor: grab;
 }
 
 .range-slider input[type="range"]::-moz-range-thumb {
-    width: 10px;
-    height: 10px;
-    border: 0;
+    width: 16px;
+    height: 16px;
+    border: 2.5px solid var(--primary);
     border-radius: 50%;
-    background: var(--white);
+    background: #0F0E17;
+    box-shadow: 0 2px 6px rgba(15, 14, 23, .22);
     pointer-events: auto;
     cursor: grab;
 }
 
 .range-slider input[type="range"]:focus-visible::-webkit-slider-thumb {
-    box-shadow: 0 0 0 3px var(--lime);
+    box-shadow: 0 0 0 3px var(--tint);
 }
 
 .range-slider input[type="range"]:focus-visible::-moz-range-thumb {
-    box-shadow: 0 0 0 3px var(--lime);
+    box-shadow: 0 0 0 3px var(--tint);
 }
 
 .range-values {
@@ -2313,8 +2403,8 @@ a.page-btn:hover {
     gap: 5px;
     max-width: 48%;
     height: 30px;
-    padding: 0 14px;
-    border: 1px solid #D5D0E5;
+    padding: 0 13px;
+    border: 1px solid #E4E1EE;
     border-radius: 99px;
     background: var(--white);
     color: var(--ink);
@@ -2324,7 +2414,7 @@ a.page-btn:hover {
 
 .range-pill:focus-within {
     border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(138, 121, 241, .15);
+    box-shadow: 0 0 0 3px rgba(138, 121, 241, .14);
 }
 
 .range-pill input {
@@ -2336,33 +2426,51 @@ a.page-btn:hover {
     font: inherit;
 }
 
-/* Footer tombol */
+/* Footer tombol: Reset bulat, Batal outline, Terapkan hitam */
 .filter-footer {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     padding: 14px 22px 20px;
 }
 
-.filter-reset {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
+.filter-reset-circle {
+    display: inline-grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
     margin-right: auto;
-    border: 0;
-    background: transparent;
+    padding: 0;
+    border: 1px solid #E4E1EE;
+    border-radius: 50%;
+    background: var(--white);
     color: var(--ink);
-    font: 500 13px 'Poppins', sans-serif;
     cursor: pointer;
+    transition: border-color .15s ease, color .15s ease, background .15s ease;
 }
 
-.filter-reset svg {
+.filter-reset-circle svg {
     width: 16px;
     height: 16px;
 }
 
-.filter-reset:hover {
+.filter-reset-circle:hover {
+    border-color: #E5484D;
     color: #E5484D;
+    background: #FFF5F5;
+}
+
+.filter-footer .filter-cancel-btn,
+.filter-footer .filter-apply-btn {
+    min-height: 38px;
+    height: 38px;
+    padding: 0 18px;
+    font-size: 12.5px;
+}
+
+.filter-footer .filter-apply-btn svg {
+    width: 15px;
+    height: 15px;
 }
 
 /* ========================================
