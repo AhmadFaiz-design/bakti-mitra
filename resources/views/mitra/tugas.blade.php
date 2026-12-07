@@ -184,7 +184,11 @@
 
                             $kontrak = $p->kontrak;
                             $periodeKontrak = $kontrak
-                                ? \Carbon\Carbon::create((int) $kontrak->periode_tahun, (int) $kontrak->periode_bulan, 1)
+                                ? \Carbon\Carbon::create(
+                                    (int) $kontrak->periode_tahun,
+                                    (int) $kontrak->periode_bulan,
+                                    1,
+                                )
                                     ->locale('id')
                                     ->translatedFormat('F Y')
                                 : '-';
@@ -236,9 +240,9 @@
                         @endphp
 
                         <tr>
-                            <td>{{ $daftar->firstItem() + $loop->index }}</td>
+                            <td class="col-no">{{ $daftar->firstItem() + $loop->index }}</td>
 
-                            <td class="cell-wrap">
+                            <td class="cell-wrap mobile-card-title" data-label="Tugas">
                                 <span class="profile-name">{{ $p->uraian_pekerjaan }}</span>
                                 @if ($p->ro)
                                     <span class="cell-sub">RO: {{ $p->ro }}</span>
@@ -248,37 +252,46 @@
                                 @endif
                             </td>
 
-                            <td>
-                                <span class="profile-name">{{ $p->koordinator?->name ?? '-' }}</span>
-                                @if ($p->koordinator?->username)
-                                    <span class="cell-sub">{{ $p->koordinator->username }}</span>
-                                @endif
-                            </td>
-
-                            <td class="id-cell">
-                                {{ $mulai }}
-                                <span class="cell-sub">s.d. {{ $selesai }}</span>
-                                <span class="waktu-badge {{ $waktuClass }}">{{ $waktuLabel }}</span>
-                            </td>
-
-                            <td class="id-cell">{{ $volume }} {{ $p->satuan }}</td>
-
-                            <td class="honor-cell">
-                                Rp {{ number_format((int) ($p->jumlah ?? 0), 0, ',', '.') }}
-                                <span class="cell-sub">@ Rp
-                                    {{ number_format((int) ($p->harga_satuan ?? 0), 0, ',', '.') }} /
-                                    {{ $p->satuan }}</span>
-                            </td>
-
-                            <td>
-                                @if ($dibayar)
-                                    <span class="status-badge active">Sudah Dibayar</span>
-                                    @if ($p->dibayar_pada)
-                                        <span class="cell-sub">{{ $p->dibayar_pada->format('d/m/Y H:i') }}</span>
+                            <td data-label="Koordinator">
+                                <div class="cell-val">
+                                    <span class="profile-name">{{ $p->koordinator?->name ?? '-' }}</span>
+                                    @if ($p->koordinator?->username)
+                                        <span class="cell-sub">{{ $p->koordinator->username }}</span>
                                     @endif
-                                @else
-                                    <span class="status-badge pending">Belum Dibayar</span>
-                                @endif
+                                </div>
+                            </td>
+
+                            <td class="id-cell" data-label="Periode">
+                                <div class="cell-val">
+                                    <span>{{ $mulai }} s.d. {{ $selesai }}</span>
+                                    <span class="waktu-badge {{ $waktuClass }}">{{ $waktuLabel }}</span>
+                                </div>
+                            </td>
+
+                            <td class="id-cell" data-label="Target Volume">
+                                <div class="cell-val">{{ $volume }} {{ $p->satuan }}</div>
+                            </td>
+
+                            <td class="honor-cell" data-label="Honor">
+                                <div class="cell-val">
+                                    <span>Rp {{ number_format((int) ($p->jumlah ?? 0), 0, ',', '.') }}</span>
+                                    <span class="cell-sub">@ Rp
+                                        {{ number_format((int) ($p->harga_satuan ?? 0), 0, ',', '.') }} /
+                                        {{ $p->satuan }}</span>
+                                </div>
+                            </td>
+
+                            <td data-label="Pembayaran">
+                                <div class="cell-val">
+                                    @if ($dibayar)
+                                        <span class="status-badge active">Sudah Dibayar</span>
+                                        @if ($p->dibayar_pada)
+                                            <span class="cell-sub">{{ $p->dibayar_pada->format('d/m/Y H:i') }}</span>
+                                        @endif
+                                    @else
+                                        <span class="status-badge pending">Belum Dibayar</span>
+                                    @endif
+                                </div>
                             </td>
 
                             <td class="action-cell">
@@ -295,7 +308,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" style="text-align:center;padding:24px">
+                            <td colspan="8" class="table-empty-cell" style="text-align:center;padding:24px">
                                 @if ($q !== '' || $status !== 'semua' || $jumlahFilter > 0)
                                     Tidak ada tugas yang cocok dengan pencarian atau filter.
                                 @else
@@ -367,8 +380,8 @@
     {{-- MODAL DETAIL JOBDESK --}}
     <div class="modal-overlay" id="jobdeskOverlay"></div>
 
-    <div class="jobdesk-modal" id="jobdeskModal" role="dialog" aria-modal="true"
-        aria-labelledby="jobdeskTitle" aria-hidden="true">
+    <div class="jobdesk-modal" id="jobdeskModal" role="dialog" aria-modal="true" aria-labelledby="jobdeskTitle"
+        aria-hidden="true">
         <div class="jobdesk-head">
             <h2 id="jobdeskTitle">Detail Tugas &amp; Jobdesk</h2>
             <button type="button" class="jobdesk-close" id="jobdeskClose" aria-label="Tutup">&times;</button>
@@ -443,23 +456,20 @@
                 <h2 class="filter-title">Filter</h2>
 
                 <x-admin.filter-tugas judul="Periode Kontrak" placeholder="Pilih Bulan / Tahun" nama="periode"
-                    :banyak="false" :dropdown="true" :opsi="$daftarPeriode"
-                    :dipilih="request()->filled('periode') ? [request('periode')] : []" />
+                    :banyak="false" :dropdown="true" :opsi="$daftarPeriode" :dipilih="request()->filled('periode') ? [request('periode')] : []" />
 
-                <x-admin.filter-tugas judul="Pelaksanaan" placeholder="Pilih Status" nama="waktu"
-                    :banyak="false" :dropdown="true" :opsi="$opsiWaktu"
-                    :dipilih="request()->filled('waktu') ? [request('waktu')] : []" />
+                <x-admin.filter-tugas judul="Pelaksanaan" placeholder="Pilih Status" nama="waktu" :banyak="false"
+                    :dropdown="true" :opsi="$opsiWaktu" :dipilih="request()->filled('waktu') ? [request('waktu')] : []" />
 
                 <x-admin.filter-tugas judul="Koordinator" placeholder="Cari Koordinator" nama="koordinator"
-                    :banyak="false" :opsi="collect($daftarKoordinator)->map(fn($k) => ['v' => $k->id, 't' => $k->name])"
-                    :dipilih="request()->filled('koordinator') ? [request('koordinator')] : []" />
+                    :banyak="false" :opsi="collect($daftarKoordinator)->map(fn($k) => ['v' => $k->id, 't' => $k->name])" :dipilih="request()->filled('koordinator') ? [request('koordinator')] : []" />
 
                 <x-admin.filter-tugas judul="Pekerjaan" placeholder="Cari Pekerjaan" :opsi="$daftarTugas"
                     :dipilih="$tugasDipilih" />
 
-                <x-admin.filter-range judul="Rentang Honor" :max="$honorBatas" :dari="$honorDari"
-                    :sampai="$honorSampai" nama-dari="honor_dari" nama-sampai="honor_sampai" :step="10000"
-                    :rupiah="true" mode-id="honorMode" />
+                <x-admin.filter-range judul="Rentang Honor" :max="$honorBatas" :dari="$honorDari" :sampai="$honorSampai"
+                    nama-dari="honor_dari" nama-sampai="honor_sampai" :step="10000" :rupiah="true"
+                    mode-id="honorMode" />
             </div>
 
             <div class="filter-footer">

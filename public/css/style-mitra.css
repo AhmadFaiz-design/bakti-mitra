@@ -406,3 +406,320 @@ a.page-btn:hover {
         grid-template-columns: 1fr;
     }
 }
+
+/* ========================================
+   RESPONSIF KHUSUS ROLE MITRA (HP & TABLET)
+======================================== */
+
+.mitra-tugas-table .cell-val {
+    display: contents;
+}
+
+@media (max-width: 1000px) {
+    .theme-mitra .sidebar-drawer {
+        background:
+            linear-gradient(#ffffff, #ffffff) padding-box,
+            linear-gradient(180deg, #F2AC79 0%, #FDE7D4 52%, #FAD3B6 100%) border-box;
+    }
+
+    /* Dashboard Mitra di tablet/HP */
+    .mitra-dash .list {
+        max-height: 260px;
+    }
+
+    .mitra-dash .perlu,
+    .mitra-dash .sebaran {
+        flex: none;
+    }
+
+    .mitra-dash .dash-bottom .card {
+        overflow: visible;
+    }
+
+    .mitra-dash .perlu-wrap {
+        flex: none;
+        height: auto;
+        max-height: 220px;
+        overflow-y: auto;
+    }
+
+    .mitra-dash .perhatian-list {
+        position: static;
+        max-height: none;
+    }
+
+    .mitra-dash .posisi-placeholder {
+        padding: 14px 0 6px;
+    }
+}
+
+@media (max-width: 1200px) {
+    /* 4 kartu statistik jadi grid 2x2 seimbang (tidak ada kartu sendirian di bawah) */
+    .theme-mitra .stats-mitra.stats-mitra-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .theme-mitra .stats-mitra.stats-mitra-4 .hero {
+        grid-column: auto;
+    }
+}
+
+@media (max-width: 768px) {
+    /* Ubah tabel Daftar Tugas & Kontrak Saya menjadi kartu vertikal di HP */
+    .theme-mitra .table-card {
+        min-height: 0;
+        padding: 16px 14px;
+    }
+
+    .theme-mitra .table-heading {
+        margin-bottom: 14px;
+    }
+
+    .theme-mitra .table-scroll {
+        overflow-x: visible;
+    }
+
+    .mitra-table.mitra-tugas-table,
+    .mitra-tugas-table tbody,
+    .mitra-tugas-table tr,
+    .mitra-tugas-table td {
+        display: block;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .mitra-tugas-table thead {
+        display: none;
+    }
+
+    .mitra-tugas-table tbody {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .mitra-tugas-table tbody tr {
+        padding: 14px;
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        background: var(--white);
+        box-shadow: 0 2px 8px rgba(36, 24, 17, .03);
+    }
+
+    .mitra-tugas-table tbody tr:hover {
+        background: var(--white);
+    }
+
+    .mitra-tugas-table td {
+        padding: 7px 0;
+        border-bottom: 1px solid #F7EFE8;
+    }
+
+    .mitra-tugas-table td:last-child {
+        border-bottom: 0;
+    }
+
+    .mitra-tugas-table td.col-no {
+        display: none;
+    }
+
+    .mitra-tugas-table td.mobile-card-title {
+        padding: 0 0 10px;
+        margin-bottom: 4px;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .mitra-tugas-table td.mobile-card-title .profile-name {
+        display: block;
+        white-space: normal;
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.4;
+    }
+
+    .mitra-tugas-table td:not(.mobile-card-title):not(.action-cell):not(.col-no):not(.table-empty-cell) {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        text-align: right;
+    }
+
+    .mitra-tugas-table td:not(.mobile-card-title):not(.action-cell):not(.col-no):not(.table-empty-cell)::before {
+        content: attr(data-label);
+        flex: none;
+        font-size: 11.5px;
+        font-weight: 500;
+        color: var(--muted);
+        text-align: left;
+    }
+
+    .mitra-tugas-table .cell-val {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 3px;
+        min-width: 0;
+    }
+
+    .mitra-tugas-table .cell-val .profile-name {
+        white-space: normal;
+        text-align: right;
+    }
+
+    .mitra-tugas-table td.action-cell {
+        padding: 10px 0 0;
+        text-align: right;
+    }
+
+    .mitra-tugas-table td.table-empty-cell {
+        padding: 18px 8px !important;
+        border: 0;
+    }
+}
+
+@media (max-width: 600px) {
+    .theme-mitra .topbar {
+        gap: 10px 12px;
+        margin-bottom: 14px;
+    }
+
+    .theme-mitra .topbar-right {
+        gap: 8px;
+    }
+
+    .theme-mitra .topbar .user span {
+        max-width: 115px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    /* Dashboard & Kartu Statistik HP */
+    .mitra-dash .stats {
+        gap: 10px;
+    }
+
+    .mitra-dash .stats .card,
+    .theme-mitra .stats-mitra.stats-mitra-4 .card {
+        min-height: 104px;
+        padding: 13px 14px;
+    }
+
+    .mitra-dash .stats .card h2,
+    .theme-mitra .stats-mitra.stats-mitra-4 .card h2 {
+        font-size: 12.5px;
+        white-space: normal;
+        line-height: 1.3;
+    }
+
+    .mitra-dash .stats .num,
+    .theme-mitra .stats-mitra.stats-mitra-4 .num {
+        font-size: 22px;
+        margin: 8px 0;
+    }
+
+    .mitra-dash .stats .num.kecil,
+    .theme-mitra .stats-mitra.stats-mitra-4 .num.kecil {
+        font-size: clamp(14.5px, 4vw, 18px);
+        margin: 8px 0;
+    }
+
+    .theme-mitra .stats-mitra.stats-mitra-4 {
+        gap: 10px;
+        margin-bottom: 14px;
+    }
+
+    /* Grafik di HP */
+    .mitra-dash .chart-head {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .mitra-dash .chart {
+        height: 175px;
+    }
+
+    .mitra-dash .bars,
+    .mitra-dash .chart-empty {
+        left: 44px;
+    }
+
+    .mitra-dash .chart.paged .bars {
+        left: 74px;
+        right: 30px;
+    }
+
+    .mitra-dash .chart-labels {
+        padding-left: 44px;
+    }
+
+    .mitra-dash .chart-labels.paged .lbls {
+        margin: 0 30px;
+    }
+
+    .mitra-dash .chart-nav.prev {
+        left: 46px;
+    }
+
+    .mitra-dash .bar-slot,
+    .mitra-dash .lbl {
+        flex: 0 0 64px;
+    }
+
+    .mitra-dash .bar {
+        width: 22px;
+    }
+
+    /* Toolbar Mitra di HP: Status & Filter berbagi 1 baris rata */
+    .theme-mitra .mitra-toolbar {
+        gap: 8px;
+    }
+
+    .theme-mitra .mitra-toolbar .dd {
+        flex: 1;
+    }
+
+    .theme-mitra .mitra-toolbar .dd-btn {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .theme-mitra .mitra-toolbar #filterToggle {
+        flex: 0 0 auto;
+    }
+
+    /* Footer & Pagination HP */
+    .theme-mitra .table-footer {
+        align-items: center;
+        text-align: center;
+    }
+
+    .theme-mitra .table-footer-left {
+        justify-content: center;
+    }
+
+    .theme-mitra .page-nav {
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+
+    /* Modal Detail Jobdesk & Rincian Kontrak di HP */
+    .jobdesk-modal {
+        width: calc(100vw - 20px);
+        max-height: calc(100dvh - 24px);
+        padding: 18px 16px;
+        border-radius: 22px;
+    }
+
+    .jobdesk-footer .dark-pill-btn {
+        width: 100%;
+    }
+}
+
+@media (max-width: 350px) {
+    .theme-mitra .stats-mitra.stats-mitra-4,
+    .mitra-dash .dash-top .stats {
+        grid-template-columns: 1fr;
+    }
+}

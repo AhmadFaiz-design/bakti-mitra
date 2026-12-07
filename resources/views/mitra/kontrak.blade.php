@@ -155,43 +155,54 @@
                             ];
                         @endphp
                         <tr>
-                            <td>{{ $daftar->firstItem() + $loop->index }}</td>
+                            <td class="col-no">{{ $daftar->firstItem() + $loop->index }}</td>
 
-                            <td>
+                            <td class="mobile-card-title" data-label="Periode">
                                 <span class="profile-name">{{ $k->periode_label }}</span>
                             </td>
 
-                            <td class="cell-wrap">
-                                @if ($k->nomor_kontrak)
-                                    <span class="profile-name">{{ $k->nomor_kontrak }}</span>
-                                    <span class="cell-sub">
-                                        No. Urut: {{ $k->nomor_urut_kontrak ?: '-' }} &middot;
-                                        SPK: {{ $k->tanggal_spk ? $k->tanggal_spk->format('d/m/Y') : '-' }}
+                            <td class="cell-wrap" data-label="Nomor Kontrak">
+                                <div class="cell-val">
+                                    @if ($k->nomor_kontrak)
+                                        <span class="profile-name">{{ $k->nomor_kontrak }}</span>
+                                        <span class="cell-sub">
+                                            No. Urut: {{ $k->nomor_urut_kontrak ?: '-' }} &middot;
+                                            SPK: {{ $k->tanggal_spk ? $k->tanggal_spk->format('d/m/Y') : '-' }}
+                                        </span>
+                                    @else
+                                        <span class="status-badge pending">Menunggu Penomoran</span>
+                                    @endif
+                                </div>
+                            </td>
+
+                            <td data-label="Jumlah Tugas">
+                                <div class="cell-val">{{ $k->pekerjaan_count }} Tugas</div>
+                            </td>
+
+                            <td class="honor-cell" data-label="Total Honor">
+                                <div class="cell-val">Rp {{ number_format((int) ($k->total_honor ?? 0), 0, ',', '.') }}
+                                </div>
+                            </td>
+
+                            <td data-label="Verifikasi Kontrak">
+                                <div class="cell-val">
+                                    <span class="status-badge {{ $k->cek_kontrak ? 'active' : 'pending' }}">
+                                        {{ $k->cek_kontrak ? 'Terverifikasi' : 'Menunggu' }}
                                     </span>
-                                @else
-                                    <span class="status-badge pending">Menunggu Penomoran</span>
-                                @endif
+                                </div>
                             </td>
 
-                            <td>{{ $k->pekerjaan_count }} Tugas</td>
-
-                            <td class="honor-cell">Rp {{ number_format((int) ($k->total_honor ?? 0), 0, ',', '.') }}
-                            </td>
-
-                            <td>
-                                <span class="status-badge {{ $k->cek_kontrak ? 'active' : 'pending' }}">
-                                    {{ $k->cek_kontrak ? 'Terverifikasi' : 'Menunggu' }}
-                                </span>
-                            </td>
-
-                            <td>
-                                <span class="status-badge {{ $k->cek_spj ? 'active' : 'pending' }}">
-                                    {{ $k->cek_spj ? 'Lengkap' : 'Menunggu' }}
-                                </span>
+                            <td data-label="Verifikasi SPJ">
+                                <div class="cell-val">
+                                    <span class="status-badge {{ $k->cek_spj ? 'active' : 'pending' }}">
+                                        {{ $k->cek_spj ? 'Lengkap' : 'Menunggu' }}
+                                    </span>
+                                </div>
                             </td>
 
                             <td class="action-cell">
-                                <div style="display:inline-flex;gap:6px;align-items:center">
+                                <div
+                                    style="display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end">
                                     <button type="button" class="detail-tugas-btn"
                                         data-kontrak="{{ json_encode($modalData) }}">
                                         Rincian
@@ -212,7 +223,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" style="text-align:center;padding:24px">
+                            <td colspan="8" class="table-empty-cell" style="text-align:center;padding:24px">
                                 Belum ada kontrak. Kontrak otomatis terbuat saat Anda mendapatkan tugas pada bulan
                                 tersebut.
                             </td>

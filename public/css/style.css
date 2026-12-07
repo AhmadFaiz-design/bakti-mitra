@@ -288,6 +288,193 @@ svg {
 
 /* BAGIAN BAWAH SIDEBAR: tinggi konstan (112px) saat panjang maupun pendek */
 .sidebar-bottom {
+    position: relative;
+}
+
+.sidebar-user-actions {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 38px;
+    width: 100%;
+    overflow: hidden;
+}
+
+.sidebar-lock-btn {
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--white);
+    color: var(--ink);
+    cursor: pointer;
+    opacity: 1;
+    transition: background .15s ease, opacity .18s ease .08s;
+}
+
+.sidebar-lock-btn:hover {
+    background: #F4F2FC;
+}
+
+.sidebar-lock-btn svg {
+    width: 17px;
+    height: 17px;
+}
+
+.sidebar-user-actions .logout-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    width: auto;
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+    transition:
+        background .15s ease,
+        opacity .2s ease .08s,
+        clip-path .28s cubic-bezier(.4, 0, .2, 1) .02s;
+}
+
+/* Tombol ^ dikunci tetap di kiri (left: 0), tidak bergeser saat transisi */
+.sidebar-drawer-toggle {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: inline-grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    margin: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--white);
+    color: var(--ink);
+    cursor: pointer;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: background .15s ease, opacity .18s ease 0s, visibility .18s;
+}
+
+.sidebar-drawer-toggle:hover {
+    background: #F4F2FC;
+}
+
+.sidebar-drawer-toggle svg {
+    width: 16px;
+    height: 16px;
+}
+
+/* Mode collapsed: tinggi kartu tetap sama, gembok & logout memudar halus dari kanan ke kiri */
+.collapsed .sidebar-lock-btn {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .15s ease 0s;
+}
+
+.collapsed .sidebar-user-actions .logout-btn {
+    opacity: 0;
+    pointer-events: none;
+    clip-path: inset(0 100% 0 0);
+    transition:
+        opacity .16s ease 0s,
+        clip-path .24s cubic-bezier(.4, 0, .2, 1) 0s;
+}
+
+.collapsed .sidebar-drawer-toggle {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition: background .15s ease, opacity .22s ease .1s, visibility .22s;
+}
+
+/* Kapsul menu melayang: sejajar presisi di atas ^ dan naik mulus dari bawah ke atas */
+.sidebar-collapsed-menu {
+    display: none;
+}
+
+.collapsed .sidebar-collapsed-menu {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    position: absolute;
+    left: 3px;
+    bottom: 56px;
+    z-index: 25;
+    width: 50px;
+    padding: 5px;
+    border-radius: 99px;
+    border: 1px solid #E4E1EE;
+    background: var(--white);
+    box-shadow: 0 12px 28px rgba(31, 26, 61, .18);
+    transform-origin: bottom center;
+    transform: translateY(16px) scaleY(.78);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+        opacity .2s ease,
+        transform .24s cubic-bezier(.22, 1, .36, 1),
+        visibility .24s;
+}
+
+.collapsed .sidebar-bottom.drawer-open .sidebar-collapsed-menu {
+    transform: translateY(0) scaleY(1);
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+
+.drawer-circle-btn {
+    display: inline-grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: background .15s ease, border-color .15s ease;
+}
+
+.drawer-circle-btn svg {
+    width: 17px;
+    height: 17px;
+}
+
+.drawer-circle-btn.lock {
+    border: 1px solid #E4E1EE;
+    background: var(--white);
+    color: var(--ink);
+}
+
+.drawer-circle-btn.lock:hover {
+    border-color: var(--primary);
+    background: #F4F2FC;
+}
+
+.drawer-circle-btn.logout {
+    border: 0;
+    background: #FF5A52;
+    color: var(--white);
+}
+
+.drawer-circle-btn.logout:hover {
+    background: #E53E33;
+}
+
+.drawer-circle-btn.close {
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+}
+
+.drawer-circle-btn.close:hover {
+    background: #F4F2FC;
+}
+
+.sidebar-bottom {
     margin-top: auto;
     padding-top: 16px;
     display: flex;
@@ -611,6 +798,21 @@ svg {
 
 /* 7. RESPONSIF */
 @media(max-width:1000px) {
+    .collapsed .sidebar-lock-btn {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    .collapsed .sidebar-user-actions .logout-btn {
+        opacity: 1;
+        pointer-events: auto;
+        clip-path: inset(0 0 0 0);
+    }
+
+    .collapsed .sidebar-drawer-toggle,
+    .collapsed .sidebar-collapsed-menu {
+        display: none !important;
+    }
 
     .app,
     .app.collapsed {
@@ -1831,6 +2033,7 @@ a.page-btn:hover {
         opacity: 0;
         transform: translateY(4px) scale(.98);
     }
+
     to {
         opacity: 1;
         transform: translateY(0) scale(1);
@@ -4168,6 +4371,31 @@ a.page-btn:hover {
    NOTIFIKASI (dashboard & halaman lain)
 ======================================== */
 
+.notif-read-all {
+    border: 0;
+    padding: 0;
+    background: none;
+    color: var(--primary-dark);
+    font: 500 11px 'Poppins', sans-serif;
+    cursor: pointer;
+}
+
+.notif-read-all:hover {
+    text-decoration: underline;
+}
+
+.notif-item.is-unread {
+    background: #F6F4FF;
+}
+
+.pw-modal {
+    max-width: 440px;
+}
+
+.pw-modal .kontrak-field input {
+    border-radius: 99px;
+}
+
 .notif {
     position: relative;
 }
@@ -6203,4 +6431,200 @@ main:has(.bulk-dock-wrap:not([hidden])) .table-card {
 .jenis-badge.ro_pulsa {
     background: #E0F2FE;
     color: #075985;
+}
+
+/* ========================================
+   RESPONSIF MOBILE DRAWER & POPUP LAYAR HP
+======================================== */
+
+.app.has-mobile-drawer .sidebar-topbar,
+.app.has-mobile-drawer .sidebar-drawer {
+    display: contents;
+}
+
+.mobile-menu-btn,
+.mobile-drawer-head,
+.mobile-nav-overlay {
+    display: none;
+}
+
+@media (max-width: 1000px) {
+    .app.has-mobile-drawer .sidebar,
+    .app.has-mobile-drawer.collapsed .sidebar {
+         position: sticky;
+        top: 8px;
+        z-index: 80;
+        height: auto;
+        padding: 10px 14px;
+        border-radius: 20px;
+        overflow: visible;
+        box-shadow:
+            0 -14px 0 6px var(--bg),
+            0 10px 28px rgba(31, 26, 61, .10);
+    }
+
+    /* Naikkan layer sidebar saat drawer terbuka agar berada DI ATAS overlay gelap */
+    .app.has-mobile-drawer.mobile-nav-open .sidebar {
+        z-index: 170;
+    }
+
+    .app.has-mobile-drawer .sidebar-topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        width: 100%;
+    }
+
+    .app.has-mobile-drawer .logo,
+    .app.has-mobile-drawer.collapsed .logo {
+        flex: 1;
+        height: 36px;
+        margin-bottom: 0;
+    }
+
+    .app.has-mobile-drawer .logo img {
+        height: 34px;
+        top: 1px;
+    }
+
+    .app.has-mobile-drawer .logo .long,
+    .app.has-mobile-drawer.collapsed .logo .long {
+        left: 0;
+        opacity: 1;
+        clip-path: none;
+    }
+
+    .app.has-mobile-drawer .logo .short,
+    .app.has-mobile-drawer.collapsed .logo .short {
+        opacity: 0;
+    }
+
+    .mobile-menu-btn {
+        display: inline-grid;
+        place-items: center;
+        width: 38px;
+        height: 38px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--white);
+        color: var(--ink);
+        cursor: pointer;
+        flex: none;
+    }
+
+    .mobile-menu-btn svg {
+        width: 20px;
+        height: 20px;
+    }
+
+    .mobile-nav-overlay {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 150;
+        background: rgba(15, 14, 23, .42);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity .25s ease;
+    }
+
+    .app.has-mobile-drawer .sidebar-drawer {
+        position: fixed;
+        top: 10px;
+        left: 10px;
+        bottom: 10px;
+        z-index: 160;
+        width: min(296px, calc(100vw - 36px));
+        display: flex;
+        flex-direction: column;
+        padding: 18px 14px 14px;
+        border-radius: 26px;
+        border: 2px solid transparent;
+        background:
+            linear-gradient(#ffffff, #ffffff) padding-box,
+            linear-gradient(180deg, #CEC3FA 0%, #F7DFDA 52%, #BCEEEB 100%) border-box;
+        box-shadow: 0 20px 44px rgba(15, 14, 23, .22);
+        overflow-y: auto;
+        transform: translateX(calc(-100% - 28px));
+        visibility: hidden;
+        transition: transform .28s cubic-bezier(.4, 0, .2, 1), visibility .28s;
+    }
+
+    .app.has-mobile-drawer.mobile-nav-open .sidebar-drawer {
+        transform: translateX(0);
+        visibility: visible;
+    }
+
+    body:has(.app.mobile-nav-open) .mobile-nav-overlay {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    .mobile-drawer-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 22px;
+    }
+
+    .mobile-drawer-logo {
+        height: 36px;
+        width: auto;
+    }
+
+    /* Pastikan teks & tombol di drawer selalu terbuka penuh meski desktop sedang collapsed */
+    .app.has-mobile-drawer.collapsed .sidebar .label,
+    .app.has-mobile-drawer.collapsed .sidebar-user-meta {
+        opacity: 1;
+        clip-path: none;
+        max-width: none;
+        display: flex;
+    }
+
+    .app.has-mobile-drawer.collapsed .sidebar .label {
+        display: inline-block;
+    }
+
+    .app.has-mobile-drawer.collapsed .sidebar-lock-btn {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    .app.has-mobile-drawer.collapsed .sidebar-user-actions .logout-btn {
+        opacity: 1;
+        pointer-events: auto;
+        clip-path: none;
+    }
+}
+
+@media (max-width: 600px) {
+    body {
+        padding: 10px 12px;
+    }
+
+    .notif-pop {
+        position: fixed;
+        top: 72px;
+        left: 12px;
+        right: 12px;
+        width: auto;
+        max-height: 70dvh;
+    }
+
+    .dd-menu {
+        left: 0;
+        right: auto;
+        min-width: 100%;
+    }
+
+    .filter-panel {
+        top: 10px;
+        right: 10px;
+        bottom: 10px;
+        width: calc(100vw - 20px);
+        max-width: none;
+        border-radius: 22px;
+    }
 }

@@ -52,9 +52,9 @@ class AuthController extends Controller
     {
         return match (Auth::user()->role) {
             'admin'       => redirect()->route('admin.dashboard'),
+            'ppk'         => redirect()->route('ppk.dashboard'),
             'koordinator' => redirect()->route('koordinator.dashboard'),
             default       => redirect()->route('mitra.dashboard'),
-            'ppk'       => redirect()->route('ppk.dashboard'),
         };
     }
 }

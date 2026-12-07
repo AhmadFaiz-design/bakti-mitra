@@ -150,27 +150,74 @@
 
             @php
                 $user = auth()->user();
-                $roleTeks = strtolower($user?->role ?? 'ppk') === 'ppk' ? 'PPK' : ucfirst($user?->role ?? 'PPK');
+                $roleTeks = match (strtolower((string) ($user?->role ?? ''))) {
+                    'admin' => 'Admin',
+                    'ppk' => 'PPK',
+                    'koordinator' => 'Koordinator',
+                    default => 'Mitra',
+                };
             @endphp
 
-            <div class="sidebar-bottom">
-                <div class="sidebar-user">
-                    <div class="sidebar-user-info" title="{{ $user?->name }}">
-                        <div class="sidebar-avatar">
-                            {{ strtoupper(substr($user?->name ?? 'P', 0, 1)) }}
-                        </div>
-                        <div class="sidebar-user-meta">
-                            <strong class="sidebar-user-name">{{ $user?->name ?? 'PPK' }}</strong>
-                            <span class="sidebar-user-id">{{ $roleTeks }}</span>
-                        </div>
-                    </div>
+            <div class="sidebar-bottom" id="sidebarBottom">
+                {{-- Menu kapsul melayang saat mode collapsed --}}
+                <div class="sidebar-collapsed-menu" id="sidebarCollapsedMenu">
+                    <button type="button" class="drawer-circle-btn lock" data-open-password-modal
+                        title="Ubah Password" aria-label="Ubah Password">
+                        <svg viewBox="0 0 24 24">
+                            <rect x="4" y="11" width="16" height="10" rx="2.5" />
+                            <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                        </svg>
+                    </button>
 
-                    <button type="button" class="logout-btn" id="logoutBtn" title="Logout">
-                        <span class="label">Logout</span>
+                    <button type="button" class="drawer-circle-btn logout" data-logout-trigger title="Logout"
+                        aria-label="Logout">
                         <svg>
                             <use href="#i-logout" />
                         </svg>
                     </button>
+
+                    <button type="button" class="drawer-circle-btn close" id="userDrawerClose"
+                        title="Tutup menu akun" aria-label="Tutup menu akun">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M6 9l6 6 6-6" />
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="sidebar-user">
+                    <div class="sidebar-user-info" title="{{ $user?->name }}">
+                        <div class="sidebar-avatar">
+                            {{ strtoupper(substr($user?->name ?? 'U', 0, 1)) }}
+                        </div>
+                        <div class="sidebar-user-meta">
+                            <strong class="sidebar-user-name">{{ $user?->name ?? $roleTeks }}</strong>
+                            <span class="sidebar-user-id">{{ $roleTeks }}</span>
+                        </div>
+                    </div>
+
+                    <div class="sidebar-user-actions">
+                        <button type="button" class="sidebar-lock-btn" data-open-password-modal
+                            title="Ubah Password" aria-label="Ubah Password">
+                            <svg viewBox="0 0 24 24">
+                                <rect x="4" y="11" width="16" height="10" rx="2.5" />
+                                <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                            </svg>
+                        </button>
+
+                        <button type="button" class="logout-btn" data-logout-trigger title="Logout">
+                            <span class="label">Logout</span>
+                            <svg>
+                                <use href="#i-logout" />
+                            </svg>
+                        </button>
+
+                        <button type="button" class="sidebar-drawer-toggle" id="userDrawerToggle" title="Menu Akun"
+                            aria-label="Menu Akun" aria-expanded="false">
+                            <svg viewBox="0 0 24 24">
+                                <path d="M18 15l-6-6-6 6" />
+                            </svg>
+                        </button>
+                    </div>
                 </div>
 
                 <button type="button" class="sidebar-collapse" id="toggle" aria-label="Perkecil sidebar"
@@ -194,46 +241,98 @@
     </form>
 
     <script>
-        /* Konfirmasi popup sebelum logout */
-        document.getElementById('logoutBtn')?.addEventListener('click', async () => {
-            const teks = 'Anda akan keluar dari akun ini dan perlu login kembali untuk mengakses sistem.';
-            const lanjut = typeof popup === 'function' ?
-                await popup({
-                    jenis: 'logout',
-                    judul: 'Yakin ingin logout?',
-                    pesan: teks,
-                    tombolOk: 'Ya, logout',
-                    tombolBatal: 'Batal'
-                }) :
-                confirm('Yakin ingin logout?');
+        (function() {
+            /* Konfirmasi popup sebelum logout (mode panjang maupun collapsed) */
+            document.querySelectorAll('[data-logout-trigger]').forEach(el => {
+                el.addEventListener('click', async () => {
+                    document.getElementById('sidebarBottom')?.classList.remove('drawer-open');
+                    const teks = 'Anda akan keluar dari akun ini dan perlu login kembali untuk mengakses sistem.';
+                    const lanjut = typeof popup === 'function' ?
+                        await popup({
+                            jenis: 'logout',
+                            judul: 'Yakin ingin logout?',
+                            pesan: teks,
+                            tombolOk: 'Ya, logout',
+                            tombolBatal: 'Batal'
+                        }) :
+                        confirm('Yakin ingin logout?');
 
-            if (lanjut) {
-                document.getElementById('logout-form')?.submit();
+                    if (lanjut) {
+                        document.getElementById('logout-form')?.submit();
+                    }
+                });
+            });
+
+            /* Toggle kapsul akun saat mode collapsed */
+            const sidebarBottom = document.getElementById('sidebarBottom');
+            const drawerToggle = document.getElementById('userDrawerToggle');
+            const drawerClose = document.getElementById('userDrawerClose');
+
+            drawerToggle?.addEventListener('click', e => {
+                e.stopPropagation();
+                const open = sidebarBottom?.classList.toggle('drawer-open');
+                drawerToggle.setAttribute('aria-expanded', String(Boolean(open)));
+            });
+
+            drawerClose?.addEventListener('click', () => {
+                sidebarBottom?.classList.remove('drawer-open');
+                drawerToggle?.setAttribute('aria-expanded', 'false');
+            });
+
+            document.addEventListener('click', e => {
+                if (sidebarBottom?.classList.contains('drawer-open') && !sidebarBottom.contains(e.target)) {
+                    sidebarBottom.classList.remove('drawer-open');
+                    drawerToggle?.setAttribute('aria-expanded', 'false');
+                }
+            });
+
+            /* Toggle sidebar panjang <-> pendek */
+            const app = document.getElementById('app');
+            const btn = document.getElementById('toggle');
+
+            function setCollapsed(state) {
+                if (!app) return;
+                app.classList.toggle('collapsed', state);
+                btn?.setAttribute('aria-expanded', String(!state));
+                btn?.setAttribute('aria-label', state ? 'Perbesar sidebar' : 'Perkecil sidebar');
+                if (!state) {
+                    sidebarBottom?.classList.remove('drawer-open');
+                    drawerToggle?.setAttribute('aria-expanded', 'false');
+                }
+                try {
+                    localStorage.setItem('sidebarCollapsed', state ? '1' : '0');
+                } catch (e) {}
             }
-        });
 
-        /* Toggle sidebar panjang <-> pendek */
-        const app = document.getElementById('app');
-        const btn = document.getElementById('toggle');
+            btn?.addEventListener('click', () => {
+                setCollapsed(!app.classList.contains('collapsed'));
+            });
 
-        function setCollapsed(state) {
-            app.classList.toggle('collapsed', state);
-            btn?.setAttribute('aria-expanded', String(!state));
-            btn?.setAttribute('aria-label', state ? 'Perbesar sidebar' : 'Perkecil sidebar');
+            /* Ingat pilihan terakhir pengguna */
             try {
-                localStorage.setItem('sidebarCollapsed', state ? '1' : '0');
+                if (localStorage.getItem('sidebarCollapsed') === '1') setCollapsed(true);
             } catch (e) {}
-        }
 
-        btn?.addEventListener('click', () => setCollapsed(!app.classList.contains('collapsed')));
-
-        try {
-            if (localStorage.getItem('sidebarCollapsed') === '1') setCollapsed(true);
-        } catch (e) {}
+            /* Dropdown Buat Akun (otomatis abaikan jika bukan admin) */
+            const sub = document.getElementById('sub');
+            if (sub) {
+                const subBtn = sub.querySelector('.sub-toggle');
+                subBtn?.addEventListener('click', () => {
+                    if (app?.classList.contains('collapsed')) {
+                        setCollapsed(false);
+                        sub.classList.add('open');
+                        subBtn.setAttribute('aria-expanded', 'true');
+                        return;
+                    }
+                    const terbuka = sub.classList.toggle('open');
+                    subBtn.setAttribute('aria-expanded', String(terbuka));
+                });
+            }
+        })();
     </script>
 
-    <x-admin.notifikasi />
     <x-popup />
+    <x-password-modal />
     @stack('scripts')
 </body>
 

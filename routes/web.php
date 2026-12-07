@@ -17,12 +17,23 @@ use App\Http\Controllers\Ppk\DashboardController as PpkDashboardController;
 use App\Http\Controllers\Ppk\KontrakController as PpkKontrakController;
 use App\Http\Controllers\Ppk\PenugasanController as PpkPenugasanController;
 use App\Http\Controllers\Ppk\ReferensiPenugasanController as PpkReferensiController;
+use App\Http\Controllers\PasswordController;
 
 /*
  | Halaman awal selalu diarahkan ke /login.
  | Jika pengguna sudah login, AuthController@showLogin meneruskannya
  | ke dashboard sesuai peran (admin, koordinator, mitra).
  */
+
+Route::post('/lupa-password', [PasswordController::class, 'ajukanReset'])
+    ->middleware('throttle:5,1')
+    ->name('password.ajukan');
+
+Route::middleware('auth')->group(function () {
+    Route::post('/ubah-password', [PasswordController::class, 'ubahPassword'])->name('password.ubah');
+    Route::post('/notifikasi/{notifikasi}/baca', [PasswordController::class, 'bacaNotif'])->name('notifikasi.baca');
+    Route::post('/notifikasi/baca-semua', [PasswordController::class, 'bacaSemuaNotif'])->name('notifikasi.baca-semua');
+});
 
 Route::redirect('/', '/login');
 

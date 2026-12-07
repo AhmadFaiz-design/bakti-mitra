@@ -243,7 +243,7 @@
                                             <strong>{{ $p['judul'] }}</strong>
                                             <small>{{ $p['ket'] }}</small>
                                         </span>
-                                    </{{ $tag }}>
+                                        </{{ $tag }}>
                                 </li>
                             @empty
                                 <li class="kosong">Semua aman. Tidak ada yang perlu ditindaklanjuti.</li>
@@ -272,10 +272,6 @@
         <script>
             /* Grafik progres honor mitra (Alpine) - filter waktu tugas & sumbu Y menyesuaikan batas honor */
             window.progresHonorChart = function(data, batasHonor) {
-                const SLOT = 84;
-                const SUMBU = 54;
-                const NAV = 76;
-
                 return {
                     data,
                     batasHonor: Number(batasHonor || 0),
@@ -316,6 +312,11 @@
                     ukur() {
                         const el = this.$refs.chart;
                         if (!el) return;
+                        const hp = window.innerWidth <= 600;
+                        const SLOT = hp ? 64 : 84;
+                        const SUMBU = hp ? 44 : 54;
+                        const NAV = hp ? 64 : 76;
+
                         const lebar = Math.max(0, el.clientWidth - SUMBU);
                         const muat = Math.max(1, Math.floor(lebar / SLOT));
 

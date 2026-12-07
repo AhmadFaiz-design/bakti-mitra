@@ -575,6 +575,95 @@
                 height: 38px;
             }
         }
+
+        .remember-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin: 4px 0 28px;
+        }
+
+        .remember-row .remember {
+            margin: 0;
+        }
+
+        .forgot-link {
+            border: 0;
+            padding: 0;
+            background: none;
+            color: var(--primary-dark);
+            font: 500 13px inherit;
+            cursor: pointer;
+        }
+
+        .forgot-link:hover {
+            text-decoration: underline;
+        }
+
+        .msg-ok {
+            margin-bottom: 18px;
+            padding: 12px 16px;
+            font-size: 13px;
+            color: #166534;
+            background: #DCFCE7;
+            border-radius: 12px;
+        }
+
+        :root[data-theme="dark"] .msg-ok {
+            color: #bbf7d0;
+            background: rgba(22, 101, 52, .35);
+        }
+
+        .login-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 40;
+            background: rgba(0, 0, 0, .45);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .login-modal-backdrop.open {
+            display: flex;
+        }
+
+        .login-modal {
+            width: min(420px, 100%);
+            background: var(--card);
+            color: var(--text);
+            border-radius: 26px;
+            padding: 26px 28px;
+            box-shadow: var(--shadow);
+        }
+
+        .login-modal h2 {
+            margin: 0 0 8px;
+            font-size: 18px;
+        }
+
+        .login-modal p {
+            margin: 0 0 18px;
+            font-size: 13px;
+            line-height: 1.5;
+            color: var(--muted);
+        }
+
+        .login-modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 18px;
+        }
+
+        .login-modal-actions .btn {
+            width: auto;
+            height: 42px;
+            padding: 0 18px;
+            font-size: 13.5px;
+        }
     </style>
 </head>
 
@@ -606,6 +695,9 @@
 
             <form method="POST" action="{{ route('login.proses') }}">
                 @csrf
+                @if (session('sukses'))
+                    <div class="msg-ok" role="status">{{ session('sukses') }}</div>
+                @endif
 
                 @if ($errors->any())
                     <div class="msg" role="alert">{{ $errors->first() }}</div>
@@ -637,10 +729,13 @@
                     </div>
                 </div>
 
-                <label class="remember">
-                    <input type="checkbox" name="remember" value="1">
-                    Ingat Saya
-                </label>
+                <div class="remember-row">
+                    <label class="remember">
+                        <input type="checkbox" name="remember" value="1">
+                        Ingat Saya
+                    </label>
+                    <button type="button" class="forgot-link" id="openForgot">Lupa Password?</button>
+                </div>
 
                 <button class="btn" type="submit">
                     Login
@@ -654,6 +749,53 @@
             <p class="foot">Akun dibuat oleh admin. Hubungi admin jika belum punya akun.</p>
         </main>
     </div>
+    <div class="login-modal-backdrop" id="forgotBackdrop" aria-hidden="true">
+        <div class="login-modal" role="dialog" aria-modal="true" aria-labelledby="forgotTitle">
+            <h2 id="forgotTitle">Lupa Password?</h2>
+            <p>Masukkan Sobat ID atau NIP Anda. Permintaan reset akan dikirim ke notifikasi Admin untuk diproses.</p>
+
+            <form method="POST" action="{{ route('password.ajukan') }}">
+                @csrf
+                <div class="field" style="margin-bottom:0">
+                    <label for="forgotUser">Sobat ID atau NIP</label>
+                    <input id="forgotUser" name="username" type="text" placeholder="Masukkan Sobat ID / NIP"
+                        required>
+                </div>
+                <div class="login-modal-actions">
+                    <button type="button" class="btn" id="closeForgot">Batal</button>
+                    <button type="submit" class="btn"
+                        style="background:var(--primary);color:#fff;border-color:var(--primary)">Kirim
+                        Permintaan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            const bg = document.getElementById('forgotBackdrop');
+            const open = document.getElementById('openForgot');
+            const close = document.getElementById('closeForgot');
+            const inp = document.getElementById('forgotUser');
+
+            open?.addEventListener('click', () => {
+                bg.classList.add('open');
+                bg.setAttribute('aria-hidden', 'false');
+                setTimeout(() => inp?.focus(), 80);
+            });
+            const tutup = () => {
+                bg.classList.remove('open');
+                bg.setAttribute('aria-hidden', 'true');
+            };
+            close?.addEventListener('click', tutup);
+            bg?.addEventListener('click', e => {
+                if (e.target === bg) tutup();
+            });
+            document.addEventListener('keydown', e => {
+                if (e.key === 'Escape') tutup();
+            });
+        })();
+    </script>
 
     <script>
         /* ===== Lihat / sembunyikan password ===== */
