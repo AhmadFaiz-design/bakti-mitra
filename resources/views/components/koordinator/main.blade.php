@@ -135,7 +135,7 @@
                 $roleTeks = match (strtolower((string) ($user?->role ?? ''))) {
                     'admin' => 'Admin',
                     'ppk' => 'PPK',
-                    'koordinator' => 'Koordinator',
+                    'koordinator' => 'Ketua Tim',
                     default => 'Mitra',
                 };
             @endphp
