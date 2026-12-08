@@ -5108,7 +5108,7 @@ a.notif-item:hover {
 
 /* Expand daftar nama mitra di kolom Petugas (Mitra) */
 .penugasan-table td.petugas-cell {
-    vertical-align: top;
+    vertical-align: middle;
 }
 
 .mitra-cell-toggle {

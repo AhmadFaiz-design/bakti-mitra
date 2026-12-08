@@ -1356,6 +1356,7 @@ abstract class BasePenugasanController extends Controller
             'komponen'         => ['nullable', 'required_with:kro_ro', Rule::in($daftarKomponen)],
             'satuan'           => ['required', Rule::in($daftarSatuan)],
             'harga_satuan'     => 'required|integer|min:1',
+            'total_volume'     => 'required|numeric|gt:0|max:99999999',
             'tanggal_mulai'    => 'required|date',
             'tanggal_selesai'  => [
                 'required',
