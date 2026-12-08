@@ -118,7 +118,7 @@
                     <use href="#i-search" />
                 </svg>
                 <input id="searchTugasMitra" type="search" name="q" value="{{ $q }}"
-                    placeholder="Cari uraian pekerjaan, RO, atau koordinator..." autocomplete="off">
+                    placeholder="Cari uraian pekerjaan, RO, atau Ketua Tim..." autocomplete="off">
             </label>
         </form>
 
@@ -152,7 +152,7 @@
                     <tr>
                         <th>No</th>
                         <th>Uraian Pekerjaan &amp; Jobdesk</th>
-                        <th>Koordinator</th>
+                        <th>Ketua Tim</th>
                         <th>Periode</th>
                         <th>Target Volume</th>
                         <th>Tarif &amp; Honor</th>
@@ -394,7 +394,7 @@
 
         <div class="jobdesk-grid">
             <div class="jobdesk-item">
-                <span>Koordinator</span>
+                <span>Ketua Tim</span>
                 <strong id="jdKoordinator"></strong>
             </div>
             <div class="jobdesk-item">
@@ -461,7 +461,7 @@
                 <x-admin.filter-tugas judul="Pelaksanaan" placeholder="Pilih Status" nama="waktu" :banyak="false"
                     :dropdown="true" :opsi="$opsiWaktu" :dipilih="request()->filled('waktu') ? [request('waktu')] : []" />
 
-                <x-admin.filter-tugas judul="Koordinator" placeholder="Cari Koordinator" nama="koordinator"
+                <x-admin.filter-tugas judul="Ketua Tim" placeholder="Cari Ketua Tim" nama="Ketua Tim"
                     :banyak="false" :opsi="collect($daftarKoordinator)->map(fn($k) => ['v' => $k->id, 't' => $k->name])" :dipilih="request()->filled('koordinator') ? [request('koordinator')] : []" />
 
                 <x-admin.filter-tugas judul="Pekerjaan" placeholder="Cari Pekerjaan" :opsi="$daftarTugas"

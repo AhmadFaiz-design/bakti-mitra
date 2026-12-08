@@ -172,7 +172,7 @@
                         </th>
                         <th>Uraian Pekerjaan</th>
                         @if ($bisaPilihKoordinator)
-                            <th>Koordinator</th>
+                            <th>Ketua Tim</th>
                         @endif
                         <th>Periode</th>
                         <th>Petugas (Mitra)</th>
@@ -564,7 +564,7 @@
                         :dropdown="true" :opsi="$daftarBulan" :dipilih="$bulan !== '' ? [$bulan] : []" />
 
                     @if ($bisaPilihKoordinator)
-                        <x-admin.filter-tugas judul="Koordinator" placeholder="Cari Koordinator" nama="koordinator"
+                        <x-admin.filter-tugas judul="Ketua Tim" placeholder="Cari Ketua Tim" nama="koordinator"
                             :banyak="false" :opsi="collect($daftarKoordinator)->map(fn($k) => ['v' => $k->id, 't' => $k->name])" :dipilih="request()->filled('koordinator') ? [request('koordinator')] : []" />
                     @endif
 

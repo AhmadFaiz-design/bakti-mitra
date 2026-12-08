@@ -1,9 +1,9 @@
 <x-admin.main>
-    <x-slot:titlex>Buat Akun Koordinator</x-slot:titlex>
+    <x-slot:titlex>Buat Akun Ketua Tim</x-slot:titlex>
 
     <div class="create-page">
         {{-- HEADER HALAMAN (tanpa subjudul) --}}
-        <x-header judul="Pembuatan Akun Koordinator" />
+        <x-header judul="Pembuatan Akun Ketua Tim" />
 
         {{-- FORM SATU TAHAP --}}
         <form id="koorForm" action="{{ route('admin.tambahkoor.simpan') }}" method="POST">
@@ -27,7 +27,7 @@
                         <circle cx="12" cy="10" r="2.5" />
                         <path d="M8 17c.8-2 2.2-3 4-3s3.2 1 4 3" />
                     </svg>
-                    Akun Koordinator
+                    Akun Ketua Tim
                 </h2>
 
                 <div class="form-grid">

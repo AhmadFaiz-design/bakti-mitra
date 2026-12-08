@@ -57,9 +57,9 @@
 
                     @if ($bisaPilihKoordinator)
                         <div class="form-group full-width">
-                            <label for="koordinator_id">Koordinator</label>
+                            <label for="koordinator_id">Ketua Tim</label>
                             <select id="koordinator_id" name="koordinator_id" required>
-                                <option value="" disabled>Pilih Koordinator</option>
+                                <option value="" disabled>Pilih Ketua Tim</option>
                                 @foreach ($koordinator as $k)
                                     <option value="{{ $k->id }}" @selected((string) old('koordinator_id', $penugasan->koordinator_id) === (string) $k->id)>
                                         {{ $k->name }} ({{ $k->username }})

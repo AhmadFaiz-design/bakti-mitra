@@ -20,7 +20,7 @@
 
 <x-admin.main>
     {{-- HEADER HALAMAN (tanpa subjudul) --}}
-    <x-header judul="Data Koordinator" />
+    <x-header judul="Data Ketua Tim" />
 
     {{-- KARTU STATISTIK --}}
     <section class="stats-mitra stats-mitra-4">
@@ -29,7 +29,7 @@
                 <svg>
                     <use href="#i-ring" />
                 </svg>
-                Presentasi Koordinator Aktif
+                Presentasi Ketua Tim Aktif
             </h2>
             <p class="num">{{ $persenAktif }}%</p>
             <div class="progress"><span style="width: {{ $persenAktif }}%"></span></div>
@@ -40,7 +40,7 @@
                 <svg>
                     <use href="#i-koor" />
                 </svg>
-                Total Koordinator
+                Total Ketua Tim
             </h2>
             <p class="num">{{ $total }}</p>
             <span class="badge">{{ $aktif }} Aktif</span>
@@ -107,7 +107,7 @@
                 <svg>
                     <use href="#i-table" />
                 </svg>
-                Tabel Koordinator
+                Tabel Ketua Tim
             </h2>
 
             <div class="table-heading-actions">
@@ -119,7 +119,7 @@
                 </button>
 
                 <a href="{{ route('admin.tambahkoor') }}" class="dark-pill-btn">
-                    <span>Tambah Koordinator</span>
+                    <span>Tambah Ketua Tim</span>
                     <svg>
                         <use href="#i-plus-circle" />
                     </svg>
@@ -127,8 +127,8 @@
             </div>
         </div>
 
-        <x-admin.bulk-delete :action="route('admin.koordinator.hapus-massal')" body="koorTableBody" noun="koordinator"
-            catatan="Koordinator yang sudah pernah memberi tugas tidak akan dihapus." />
+        <x-admin.bulk-delete :action="route('admin.koordinator.hapus-massal')" body="koorTableBody" noun="Ketua Tim"
+            catatan="Ketua Tim yang sudah pernah memberi tugas tidak akan dihapus." />
 
         <div class="table-scroll">
             <table class="mitra-table">
@@ -136,7 +136,7 @@
                     <tr>
                         <th>
                             <input type="checkbox" class="check-mitra" id="selectAll"
-                                aria-label="Pilih semua koordinator">
+                                aria-label="Pilih semua Ketua Tim">
                         </th>
                         <th>Profile</th>
                         <th>Nama</th>
@@ -234,9 +234,9 @@
                         <tr>
                             <td colspan="9" style="text-align:center;padding:24px">
                                 @if ($q !== '')
-                                    Tidak ada koordinator yang cocok dengan "{{ $q }}".
+                                    Tidak ada Ketua Tim yang cocok dengan "{{ $q }}".
                                 @else
-                                    Belum ada koordinator pada status ini.
+                                    Belum ada Ketua Tim pada status ini.
                                 @endif
                             </td>
                         </tr>
@@ -250,7 +250,7 @@
                 @if ($daftarKoordinator->total() > 0)
                     <span>Menampilkan</span>
                     <x-admin.per-page :current="$perPage" />
-                    <span>dari {{ $daftarKoordinator->total() }} Koordinator</span>
+                    <span>dari {{ $daftarKoordinator->total() }} Ketua Tim</span>
                 @else
                     <span>Tidak ada data</span>
                 @endif
@@ -692,7 +692,7 @@
 
                     const lanjut = await popup({
                         jenis: 'hapus',
-                        judul: 'Hapus akun koordinator?',
+                        judul: 'Hapus akun Ketua Tim?',
                         pesan: 'Akun "' + nama + '" akan dihapus permanen dan tidak bisa dikembalikan.',
                         tombolOk: 'Ya, hapus',
                         tombolBatal: 'Batal'

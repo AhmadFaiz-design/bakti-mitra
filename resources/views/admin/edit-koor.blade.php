@@ -3,11 +3,11 @@
 @endphp
 
 <x-admin.main>
-    <x-slot:titlex>Edit Akun Koordinator</x-slot:titlex>
+    <x-slot:titlex>Edit Akun Ketua Tim</x-slot:titlex>
 
     <div class="create-page">
         {{-- HEADER HALAMAN (tanpa subjudul) --}}
-        <x-header judul="Edit Akun Koordinator" />
+        <x-header judul="Edit Akun Ketua Tim" />
 
         <form id="editKoorForm" action="{{ route('admin.koordinator.update', $koordinator) }}" method="POST">
             @csrf
@@ -35,7 +35,7 @@
                         <circle cx="12" cy="10" r="2.5" />
                         <path d="M8 17c.8-2 2.2-3 4-3s3.2 1 4 3" />
                     </svg>
-                    Data Koordinator
+                    Data Ketua Tim
                 </h2>
 
                 <div class="form-grid">
@@ -85,7 +85,7 @@
                         <circle cx="12" cy="10" r="2.5" />
                         <path d="M8 17c.8-2 2.2-3 4-3s3.2 1 4 3" />
                     </svg>
-                    Akun Koordinator
+                    Akun Ketua Tim
                 </h2>
 
                 <div class="form-grid">

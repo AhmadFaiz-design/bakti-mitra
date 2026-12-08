@@ -49,9 +49,9 @@
 
                     @if ($bisaPilihKoordinator)
                         <div class="form-group full-width">
-                            <label for="koordinator_id">Koordinator</label>
+                            <label for="koordinator_id">Ketua Tim</label>
                             <select id="koordinator_id" name="koordinator_id" required>
-                                <option value="" selected disabled>Pilih Koordinator</option>
+                                <option value="" selected disabled>Pilih Ketua Tim</option>
                                 @foreach ($koordinator as $k)
                                     <option value="{{ $k->id }}" @selected((string) old('koordinator_id') === (string) $k->id)>
                                         {{ $k->name }} ({{ $k->username }})
@@ -59,7 +59,7 @@
                                 @endforeach
                             </select>
                             @if ($koordinator->isEmpty())
-                                <small class="field-error">Belum ada akun koordinator yang aktif.</small>
+                                <small class="field-error">Belum ada akun Ketua Tim yang aktif.</small>
                             @endif
                         </div>
                     @endif

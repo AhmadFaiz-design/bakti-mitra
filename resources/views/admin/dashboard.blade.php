@@ -25,7 +25,7 @@
                     <div class="card stat">
                         <h2><svg>
                                 <use href="#i-user" />
-                            </svg>Total Koor</h2>
+                            </svg>Total Ketua Tim</h2>
                         <p class="num">{{ $totalKoor }}</p>
                     </div>
                 </section>

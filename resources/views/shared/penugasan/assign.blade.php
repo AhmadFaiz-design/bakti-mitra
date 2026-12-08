@@ -72,7 +72,7 @@
                     <strong>{{ $penugasan->sebagai ?: '-' }}</strong>
                 </div>
                 <div class="summary-item">
-                    <span>Koordinator</span>
+                    <span>Ketua Tim</span>
                     <strong>{{ $penugasan->koordinator?->name ?? '-' }}</strong>
                 </div>
                 <div class="summary-item">

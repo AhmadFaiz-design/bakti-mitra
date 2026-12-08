@@ -156,7 +156,7 @@
                 <x-admin.list-sidebar :href="route('admin.datakoor')" title="Data Koordinator" :active="request()->routeIs('admin.datakoor*', 'admin.koordinator.*')">
                     <svg>
                         <use href="#i-koor" />
-                    </svg><span class="label">Data Koordinator</span>
+                    </svg><span class="label">Data Ketua Tim</span>
                 </x-admin.list-sidebar>
 
                 <x-admin.list-sidebar :href="route('admin.penugasan')" title="Penugasan" :active="request()->routeIs('admin.penugasan*')">
@@ -193,7 +193,7 @@
                             <x-admin.list-sidebar :href="$urlTambahKoor" title="Buat akun Koordinator" :active="request()->routeIs('admin.tambahkoor')">
                                 <svg>
                                     <use href="#i-user-plus" />
-                                </svg><span class="label">Koordinator</span>
+                                </svg><span class="label">Ketua Tim</span>
                             </x-admin.list-sidebar>
                         </div>
                     </div>

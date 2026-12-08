@@ -322,7 +322,7 @@
                 <thead>
                     <tr>
                         <th>Tugas</th>
-                        <th>Koordinator</th>
+                        <th>Ketua Tim</th>
                         <th>Volume</th>
                         <th>Honor</th>
                     </tr>
