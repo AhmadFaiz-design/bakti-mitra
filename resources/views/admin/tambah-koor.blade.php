@@ -40,8 +40,8 @@
                     <div class="form-group">
                         <label for="nip">NIP (sebagai username)</label>
                         <input type="text" id="nip" name="nip" value="{{ old('nip') }}"
-                            placeholder="18 digit angka" maxlength="18" minlength="18" pattern="[0-9]{18}"
-                            title="NIP harus 18 digit angka" inputmode="numeric" required>
+                            placeholder="NIP (9 digit)" maxlength="9" minlength="9" pattern="[0-9]{9}"
+                            title="NIP harus 9 digit angka" inputmode="numeric" required>
                     </div>
 
                     <div class="form-group">

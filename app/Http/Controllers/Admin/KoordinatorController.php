@@ -82,7 +82,7 @@ class KoordinatorController extends Controller
             ->groupBy('kp.koordinator_id')
             ->selectRaw('kp.koordinator_id, MIN(kp.tanggal_mulai) as awal_mulai')
             ->pluck('awal_mulai', 'kp.koordinator_id');
-            
+
         // Daftar pilihan bulan di dalam panel Filter
         $sekarang   = now();
         $kunciBulan = DB::table('kontrak')
@@ -410,13 +410,13 @@ class KoordinatorController extends Controller
     {
         $data = $request->validate([
             'nama'     => 'required|string|max:150',
-            'nip'      => 'required|digits:18|unique:users,username',
+            'nip'      => 'required|digits:9|unique:users,username',
             'email'    => 'nullable|email|max:255|unique:users,email',
             'jabatan'  => 'required|string|max:150',
             'nama_tim' => 'required|string|max:150',
             'password' => 'required|string|min:8|confirmed',
         ], [
-            'nip.digits'         => 'NIP harus 18 digit angka.',
+            'nip.digits'         => 'NIP harus 9 digit angka.',
             'nip.unique'         => 'NIP sudah terdaftar.',
             'email.unique'       => 'Email sudah dipakai akun lain.',
             'jabatan.required'   => 'Jabatan wajib diisi.',
@@ -471,14 +471,14 @@ class KoordinatorController extends Controller
 
         $data = $request->validate([
             'nama'      => 'required|string|max:150',
-            'nip'       => ['required', 'digits:18', Rule::unique('users', 'username')->ignore($koordinator->id)],
+            'nip'       => ['required', 'digits:9', Rule::unique('users', 'username')->ignore($koordinator->id)],
             'email'     => ['nullable', 'email', 'max:255', Rule::unique('users', 'email')->ignore($koordinator->id)],
             'jabatan'   => 'nullable|string|max:150',
             'nama_tim'  => 'nullable|string|max:150',
             'is_active' => 'required|in:0,1',
             'password'  => 'nullable|string|min:8|confirmed',
         ], [
-            'nip.digits'         => 'NIP harus 18 digit angka.',
+            'nip.digits'         => 'NIP harus 9 digit angka.',
             'nip.unique'         => 'NIP sudah dipakai akun lain.',
             'email.unique'       => 'Email sudah dipakai akun lain.',
             'password.min'       => 'Password minimal 8 karakter.',

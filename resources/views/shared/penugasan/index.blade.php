@@ -128,6 +128,12 @@
             @if ($jumlahFilter > 0)
                 <span class="filter-count">{{ $jumlahFilter }}</span>
             @endif
+            {{-- @if ($jumlahFilter > 0 || $q !== '' || $status !== 'semua')
+                <a href="{{ route($routes['index'], ['reset_filter' => 1]) }}" class="outline-btn btn-link"
+                    title="Hapus semua pencarian & filter tersimpan">
+                    Reset
+                </a>
+            @endif --}}
         </button>
     </section>
 
@@ -347,6 +353,11 @@
                                         Total Vol: {{ $jumlahPetugas > 0 ? $assignedText . ' ' . $t->satuan : '-' }}
                                     @endif
                                 </span>
+                                @if ($targetText && $jumlahPetugas > 0 && $assignedVolume + 0.001 < $targetVolume)
+                                    <div style="margin-top:4px">
+                                        <span class="badge warn">Sementara</span>
+                                    </div>
+                                @endif
                             </td>
 
                             <td class="honor-cell">Rp {{ number_format($totalHonor, 0, ',', '.') }}</td>

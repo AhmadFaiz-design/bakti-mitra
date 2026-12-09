@@ -34,6 +34,50 @@ abstract class BasePenugasanController extends Controller
     /** Daftar tugas (1 baris = 1 penugasan, tidak duplikat meski banyak mitra) */
     public function index(Request $request)
     {
+        $sessionKey = 'penugasan_filter_' . $this->role;
+        $filterKeys = [
+            'q',
+            'status',
+            'bulan',
+            'wilayah',
+            'koordinator',
+            'tugas',
+            'honor_mode',
+            'honor_dari',
+            'honor_sampai',
+            'honor_jumlah',
+            'per_page',
+        ];
+
+        // 1. Jika klik Reset semua filter (?reset_filter=1)
+        if ($request->boolean('reset_filter')) {
+            session()->forget($sessionKey);
+
+            return redirect()->route($this->indexRoute);
+        }
+
+        // 2. Jika datang tanpa query param (dari sidebar / kembali dari tambah/edit/assign)
+        //    dan ada filter tersimpan di session -> pulihkan otomatis
+        if (empty($request->query())) {
+            $saved = session($sessionKey, []);
+            if (!empty($saved)) {
+                session()->reflash(); // jaga flash 'sukses'/'gagal' agar tetap tampil setelah redirect
+
+                return redirect()->route($this->indexRoute, $saved);
+            }
+        } elseif ($request->hasAny($filterKeys)) {
+            // 3. Jika ada query filter/search/status baru -> perbarui session
+            $toSave = collect($request->only($filterKeys))
+                ->filter(fn($v) => is_array($v) ? count(array_filter($v)) > 0 : ($v !== null && $v !== ''))
+                ->all();
+
+            if (!empty($toSave)) {
+                session([$sessionKey => $toSave]);
+            } else {
+                session()->forget($sessionKey);
+            }
+        }
+
         $perPage = (int) $request->query('per_page', 10);
         if (!in_array($perPage, [10, 25, 50, 100], true)) {
             $perPage = 10;
@@ -408,6 +452,8 @@ abstract class BasePenugasanController extends Controller
 
         $roPulsaDipakai = $roPulsaOtomatis ?: ($data['ro_paket_data_pulsa'] ?? null);
 
+        $sementara = $request->boolean('simpan_sementara');
+
         $tanggal     = Carbon::parse($penugasan->tanggal_mulai);
         $hargaSatuan = (int) $penugasan->harga_satuan;
 
@@ -430,7 +476,8 @@ abstract class BasePenugasanController extends Controller
                 &$dilewati,
                 &$terkunci,
                 &$lewatBatas,
-                &$pulsaDitolak
+                &$pulsaDitolak,
+                $sementara
             ) {
                 $daftar = Mitra::with('user')
                     ->whereIn('id', $data['mitra_id'])
@@ -524,17 +571,30 @@ abstract class BasePenugasanController extends Controller
                     $targetVol = round((float) $penugasan->total_volume, 2);
                     $finalVol  = round((float) $penugasan->pekerjaan()->sum('volume'), 2);
 
-                    if (abs($finalVol - $targetVol) > 0.001) {
-                        $selisih = round(abs($targetVol - $finalVol), 2);
-                        $ket     = $finalVol < $targetVol
-                            ? 'kurang ' . $this->fmtVol($selisih) . ' ' . $penugasan->satuan
-                            : 'lebih ' . $this->fmtVol($selisih) . ' ' . $penugasan->satuan;
+                    if ($dibuat > 0 && $penugasan->total_volume !== null && (float) $penugasan->total_volume > 0) {
+                        $targetVol = round((float) $penugasan->total_volume, 2);
+                        $finalVol  = round((float) $penugasan->pekerjaan()->sum('volume'), 2);
+                        $selisih   = round($targetVol - $finalVol, 2);
 
-                        throw ValidationException::withMessages([
-                            'volumes' => 'Total volume seluruh petugas (' . $this->fmtVol($finalVol) . ' ' . $penugasan->satuan
-                                . ') harus sama persis dengan Total Volume tugas (' . $this->fmtVol($targetVol) . ' ' . $penugasan->satuan
-                                . '). Saat ini ' . $ket . '.',
-                        ]);
+                        if ($sementara) {
+                            if ($finalVol - $targetVol > 0.001) {
+                                throw ValidationException::withMessages([
+                                    'volumes' => 'Total volume seluruh petugas (' . $this->fmtVol($finalVol) . ' ' . $penugasan->satuan
+                                        . ') tidak boleh melebihi Total Volume tugas (' . $this->fmtVol($targetVol) . ' ' . $penugasan->satuan
+                                        . '). Saat ini lebih ' . $this->fmtVol(abs($selisih)) . ' ' . $penugasan->satuan . '.',
+                                ]);
+                            }
+                        } elseif (abs($selisih) > 0.001) {
+                            $ket = $selisih > 0
+                                ? 'kurang ' . $this->fmtVol($selisih) . ' ' . $penugasan->satuan
+                                : 'lebih ' . $this->fmtVol(abs($selisih)) . ' ' . $penugasan->satuan;
+
+                            throw ValidationException::withMessages([
+                                'volumes' => 'Total volume seluruh petugas (' . $this->fmtVol($finalVol) . ' ' . $penugasan->satuan
+                                    . ') harus sama persis dengan Total Volume tugas (' . $this->fmtVol($targetVol) . ' ' . $penugasan->satuan
+                                    . '). Saat ini ' . $ket . '. Gunakan "Assign Sementara" jika ingin menyimpan sebagian dulu.',
+                            ]);
+                        }
                     }
                 }
             });
@@ -575,6 +635,14 @@ abstract class BasePenugasanController extends Controller
         }
         if ($lewatBatas) {
             $pesan .= ' Perhatian: total honor bulan ini melebihi batas untuk ' . implode(', ', $lewatBatas) . '.';
+        }
+
+        if ($sementara && $penugasan->total_volume !== null && (float) $penugasan->total_volume > 0) {
+            $terassign = round((float) $penugasan->pekerjaan()->sum('volume'), 2);
+            $sisa      = round(max(0, (float) $penugasan->total_volume - $terassign), 2);
+            if ($sisa > 0) {
+                $pesan .= ' (Assign Sementara — sisa volume belum terisi: ' . $this->fmtVol($sisa) . ' ' . $penugasan->satuan . ').';
+            }
         }
 
         return redirect()
@@ -871,6 +939,12 @@ abstract class BasePenugasanController extends Controller
             $pesan .= ' Perhatian: volume terassign saat ini (' . $this->fmtVol($assignedVol) . ' ' . $data['satuan']
                 . ') belum sama dengan Total Volume baru (' . $this->fmtVol($targetVol) . ' ' . $data['satuan']
                 . '). Silakan sesuaikan di Assign Petugas.';
+        }
+
+        if ($request->boolean('lanjut_assign')) {
+            return redirect()
+                ->route($this->routeMap()['assign'], $penugasan)
+                ->with('sukses', $pesan);
         }
 
         return redirect()->route($this->indexRoute)->with('sukses', $pesan);
@@ -1356,6 +1430,7 @@ abstract class BasePenugasanController extends Controller
             'komponen'         => ['nullable', 'required_with:kro_ro', Rule::in($daftarKomponen)],
             'satuan'           => ['required', Rule::in($daftarSatuan)],
             'harga_satuan'     => 'required|integer|min:1',
+            'total_volume'     => 'required|numeric|gt:0|max:99999999',
             'tanggal_mulai'    => 'required|date',
             'tanggal_selesai'  => [
                 'required',
@@ -1395,6 +1470,8 @@ abstract class BasePenugasanController extends Controller
     /** Simpan perubahan volume & pulsa semua petugas terdaftar sekaligus (memastikan total volume tetap pas) */
     public function updatePetugasMassal(Request $request, Penugasan $penugasan)
     {
+        $sementara = $request->boolean('simpan_sementara');
+
         $this->otorisasiTugas($penugasan);
 
         $daftarPekerjaan = $penugasan->pekerjaan()
@@ -1439,7 +1516,8 @@ abstract class BasePenugasanController extends Controller
                 $pulsaInput,
                 $roPulsaOtomatis,
                 &$pulsaDitolak,
-                &$lewatBatas
+                &$lewatBatas,
+                $sementara
             ) {
                 foreach ($daftarPekerjaan as $p) {
                     if ($this->alasanTerkunci($p, 'diubah')) {
@@ -1481,17 +1559,25 @@ abstract class BasePenugasanController extends Controller
                 if ($penugasan->total_volume !== null && (float) $penugasan->total_volume > 0) {
                     $targetVol = round((float) $penugasan->total_volume, 2);
                     $finalVol  = round((float) $penugasan->pekerjaan()->sum('volume'), 2);
+                    $selisih   = round($targetVol - $finalVol, 2);
 
-                    if (abs($finalVol - $targetVol) > 0.001) {
-                        $selisih = round(abs($targetVol - $finalVol), 2);
-                        $ket     = $finalVol < $targetVol
+                    if ($sementara) {
+                        if ($finalVol - $targetVol > 0.001) {
+                            throw ValidationException::withMessages([
+                                'volumes' => 'Total volume seluruh petugas (' . $this->fmtVol($finalVol) . ' ' . $penugasan->satuan
+                                    . ') tidak boleh melebihi Total Volume tugas (' . $this->fmtVol($targetVol) . ' ' . $penugasan->satuan
+                                    . '). Saat ini lebih ' . $this->fmtVol(abs($selisih)) . ' ' . $penugasan->satuan . '.',
+                            ]);
+                        }
+                    } elseif (abs($selisih) > 0.001) {
+                        $ket = $selisih > 0
                             ? 'kurang ' . $this->fmtVol($selisih) . ' ' . $penugasan->satuan
-                            : 'lebih ' . $this->fmtVol($selisih) . ' ' . $penugasan->satuan;
+                            : 'lebih ' . $this->fmtVol(abs($selisih)) . ' ' . $penugasan->satuan;
 
                         throw ValidationException::withMessages([
-                            'volumes' => 'Total volume seluruh petugas (' . $this->fmtVol($finalVol) . ' ' . $penugasan->satuan
+                            'volumes' => 'Total volume petugas terdaftar (' . $this->fmtVol($finalVol) . ' ' . $penugasan->satuan
                                 . ') harus sama persis dengan Total Volume tugas (' . $this->fmtVol($targetVol) . ' ' . $penugasan->satuan
-                                . '). Saat ini ' . $ket . '.',
+                                . '). Saat ini ' . $ket . '. Gunakan "Simpan Sementara" jika masih akan ditambah lagi.',
                         ]);
                     }
                 }
@@ -1526,6 +1612,13 @@ abstract class BasePenugasanController extends Controller
         }
         if ($lewatBatas) {
             $pesan .= ' Perhatian: total honor bulan ini melebihi batas untuk ' . implode(', ', $lewatBatas) . '.';
+        }
+        if ($sementara && $penugasan->total_volume !== null && (float) $penugasan->total_volume > 0) {
+            $terassign = round((float) $penugasan->pekerjaan()->sum('volume'), 2);
+            $sisa      = round(max(0, (float) $penugasan->total_volume - $terassign), 2);
+            if ($sisa > 0) {
+                $pesan .= ' (Simpan Sementara — sisa volume belum terisi: ' . $this->fmtVol($sisa) . ' ' . $penugasan->satuan . ').';
+            }
         }
 
         return redirect()

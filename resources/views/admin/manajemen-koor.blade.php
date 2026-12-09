@@ -161,10 +161,11 @@
                                 ? 'Mulai ' . \Carbon\Carbon::parse($awalMulai)->locale('id')->translatedFormat('j F')
                                 : 'Belum ada tugas';
 
-                            $jabatanKoor = trim((string) ($k->koordinator?->jabatan ?? ''));
+                            $profilKoor = $k->profilKoordinator ?? $k->koordinator;
+                            $jabatanKoor = trim((string) ($profilKoor?->jabatan ?? ''));
                             $timKoor = trim(
-                                (string) ($k->koordinator?->tim ??
-                                    ($k->koordinator?->nama_tim ?? ($k->koordinator?->tim_kerja ?? ''))),
+                                (string) ($profilKoor?->nama_tim ??
+                                    ($profilKoor?->tim ?? ($profilKoor?->tim_kerja ?? ''))),
                             );
                             $subInfo =
                                 collect([$jabatanKoor, $timKoor])
