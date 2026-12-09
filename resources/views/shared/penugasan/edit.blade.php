@@ -1,7 +1,8 @@
 @php
-    $totalVolVal = $penugasan->total_volume !== null
-        ? rtrim(rtrim(number_format((float) $penugasan->total_volume, 2, '.', ''), '0'), '.')
-        : '';
+    $totalVolVal =
+        $penugasan->total_volume !== null
+            ? rtrim(rtrim(number_format((float) $penugasan->total_volume, 2, '.', ''), '0'), '.')
+            : '';
     $terassignVol = (float) $penugasan->pekerjaan->sum('volume');
     $terassignText = rtrim(rtrim(number_format($terassignVol, 2, ',', '.'), '0'), ',') ?: '0';
 @endphp
@@ -49,7 +50,8 @@
                     <div class="form-group full-width">
                         <label for="sebagai">Sebagai</label>
                         <select id="sebagai" name="sebagai" required>
-                            <option value="" disabled @selected(!old('sebagai', $penugasan->sebagai))>Pilih Sebagai (Pengolah / Pendata)</option>
+                            <option value="" disabled @selected(!old('sebagai', $penugasan->sebagai))>Pilih Sebagai (Pengolah /
+                                Pendata)</option>
                             <option value="Pengolah" @selected(old('sebagai', $penugasan->sebagai) === 'Pengolah')>Pengolah</option>
                             <option value="Pendata" @selected(old('sebagai', $penugasan->sebagai) === 'Pendata')>Pendata</option>
                         </select>
@@ -93,7 +95,8 @@
                             placeholder="Contoh: 100" required>
                         @if ($terassignVol > 0)
                             <small class="catatan" style="margin-top:4px">
-                                Volume sudah diassign ke petugas saat ini: <b>{{ $terassignText }} {{ $penugasan->satuan }}</b>
+                                Volume sudah diassign ke petugas saat ini: <b>{{ $terassignText }}
+                                    {{ $penugasan->satuan }}</b>
                             </small>
                         @endif
                     </div>
@@ -120,14 +123,16 @@
                             </div>
 
                             <input type="date" id="tanggal_selesai" name="tanggal_selesai"
-                                value="{{ old('tanggal_selesai', $penugasan->tanggal_selesai?->format('Y-m-d')) }}" required>
+                                value="{{ old('tanggal_selesai', $penugasan->tanggal_selesai?->format('Y-m-d')) }}"
+                                required>
                         </div>
                         <small id="errTanggalSelesai" class="field-error" hidden></small>
                     </div>
                 </div>
 
                 <p class="catatan">
-                    Untuk menambah mitra, mengubah pembagian volume, atau mengatur paket data/pulsa per mitra, gunakan menu
+                    Untuk menambah mitra, mengubah pembagian volume, atau mengatur paket data/pulsa per mitra, gunakan
+                    menu
                     <a href="{{ route($routes['assign'], $penugasan) }}">Assign Petugas</a>.
                 </p>
             </section>
@@ -166,13 +171,14 @@
 
                     <div class="form-group full-width">
                         <label for="previewRo">RO (gabungan KRO + Komponen)</label>
-                        <input type="text" id="previewRo" value="" placeholder="Otomatis terisi dari KRO + Komponen"
-                            readonly tabindex="-1">
+                        <input type="text" id="previewRo" value=""
+                            placeholder="Otomatis terisi dari KRO + Komponen" readonly tabindex="-1">
                     </div>
                 </div>
 
                 <p class="catatan">
-                    Jika KRO diubah, RO Paket Data / Pulsa pada mitra yang mendapat pulsa di tugas ini akan otomatis disinkronkan.
+                    Jika KRO diubah, RO Paket Data / Pulsa pada mitra yang mendapat pulsa di tugas ini akan otomatis
+                    disinkronkan.
                 </p>
 
                 <div class="form-navigation">
@@ -183,11 +189,14 @@
                         <span>Batal</span>
                     </a>
 
-                    <button type="submit" class="dark-pill-btn">
+                    <button type="submit" class="outline-btn">
                         <span>Simpan Perubahan</span>
+                    </button>
+
+                    <button type="submit" name="lanjut_assign" value="1" class="dark-pill-btn">
+                        <span>Simpan &amp; Assign Petugas</span>
                         <svg viewBox="0 0 24 24">
-                            <circle cx="12" cy="12" r="9" />
-                            <path d="M8.5 12.5l2.5 2.5 4.5-5" />
+                            <path d="M9 6l6 6-6 6" />
                         </svg>
                     </button>
                 </div>

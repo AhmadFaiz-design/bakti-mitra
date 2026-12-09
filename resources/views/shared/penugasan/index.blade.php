@@ -128,6 +128,12 @@
             @if ($jumlahFilter > 0)
                 <span class="filter-count">{{ $jumlahFilter }}</span>
             @endif
+            {{-- @if ($jumlahFilter > 0 || $q !== '' || $status !== 'semua')
+                <a href="{{ route($routes['index'], ['reset_filter' => 1]) }}" class="outline-btn btn-link"
+                    title="Hapus semua pencarian & filter tersimpan">
+                    Reset
+                </a>
+            @endif --}}
         </button>
     </section>
 

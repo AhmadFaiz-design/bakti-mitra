@@ -34,6 +34,41 @@ abstract class BasePenugasanController extends Controller
     /** Daftar tugas (1 baris = 1 penugasan, tidak duplikat meski banyak mitra) */
     public function index(Request $request)
     {
+        $sessionKey = 'penugasan_filter_' . $this->role;
+        $filterKeys = [
+            'q', 'status', 'bulan', 'wilayah', 'koordinator',
+            'tugas', 'honor_mode', 'honor_dari', 'honor_sampai', 'honor_jumlah', 'per_page',
+        ];
+
+        // 1. Jika klik Reset semua filter (?reset_filter=1)
+        if ($request->boolean('reset_filter')) {
+            session()->forget($sessionKey);
+
+            return redirect()->route($this->indexRoute);
+        }
+
+        // 2. Jika datang tanpa query param (dari sidebar / kembali dari tambah/edit/assign)
+        //    dan ada filter tersimpan di session -> pulihkan otomatis
+        if (empty($request->query())) {
+            $saved = session($sessionKey, []);
+            if (!empty($saved)) {
+                session()->reflash(); // jaga flash 'sukses'/'gagal' agar tetap tampil setelah redirect
+
+                return redirect()->route($this->indexRoute, $saved);
+            }
+        } elseif ($request->hasAny($filterKeys)) {
+            // 3. Jika ada query filter/search/status baru -> perbarui session
+            $toSave = collect($request->only($filterKeys))
+                ->filter(fn($v) => is_array($v) ? count(array_filter($v)) > 0 : ($v !== null && $v !== ''))
+                ->all();
+
+            if (!empty($toSave)) {
+                session([$sessionKey => $toSave]);
+            } else {
+                session()->forget($sessionKey);
+            }
+        }
+
         $perPage = (int) $request->query('per_page', 10);
         if (!in_array($perPage, [10, 25, 50, 100], true)) {
             $perPage = 10;
@@ -871,6 +906,12 @@ abstract class BasePenugasanController extends Controller
             $pesan .= ' Perhatian: volume terassign saat ini (' . $this->fmtVol($assignedVol) . ' ' . $data['satuan']
                 . ') belum sama dengan Total Volume baru (' . $this->fmtVol($targetVol) . ' ' . $data['satuan']
                 . '). Silakan sesuaikan di Assign Petugas.';
+        }
+
+        if ($request->boolean('lanjut_assign')) {
+            return redirect()
+                ->route($this->routeMap()['assign'], $penugasan)
+                ->with('sukses', $pesan);
         }
 
         return redirect()->route($this->indexRoute)->with('sukses', $pesan);
