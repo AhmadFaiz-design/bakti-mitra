@@ -353,6 +353,11 @@
                                         Total Vol: {{ $jumlahPetugas > 0 ? $assignedText . ' ' . $t->satuan : '-' }}
                                     @endif
                                 </span>
+                                @if ($targetText && $jumlahPetugas > 0 && $assignedVolume + 0.001 < $targetVolume)
+                                    <div style="margin-top:4px">
+                                        <span class="badge warn">Sementara</span>
+                                    </div>
+                                @endif
                             </td>
 
                             <td class="honor-cell">Rp {{ number_format($totalHonor, 0, ',', '.') }}</td>
