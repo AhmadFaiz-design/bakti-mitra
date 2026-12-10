@@ -787,31 +787,34 @@
                             }
 
                             const isSementara = e.submitter?.name === 'simpan_sementara';
-                            const sum = hitungExistingVol();
+
                             if (TARGET_VOL !== null && TARGET_VOL > 0) {
-                                const selisih = Math.round((TARGET_VOL - sum) * 100) / 100;
+                                const totalGabung = Math.round((EXISTING_VOL + sumBaru) * 100) / 100;
+                                const selisih = Math.round((TARGET_VOL - totalGabung) * 100) / 100;
 
                                 if (isSementara) {
-                                    if (selisih < -0.001 && existingErrEl) {
+                                    if (selisih < -0.001) {
                                         e.preventDefault();
-                                        existingErrEl.textContent =
-                                            'Simpan sementara tidak boleh melebihi Total Volume tugas (' +
+                                        errClient.textContent =
+                                            'Assign sementara tidak boleh melebihi Total Volume tugas (' +
                                             fmtVol(TARGET_VOL) + ' ' + SATUAN + '). Saat ini lebih ' +
                                             fmtVol(Math.abs(selisih)) + ' ' + SATUAN + '.';
-                                        existingErrEl.hidden = false;
+                                        errClient.hidden = false;
+                                        return;
                                     }
-                                } else if (Math.abs(selisih) > 0.001 && existingErrEl) {
+                                } else if (Math.abs(selisih) > 0.001) {
                                     e.preventDefault();
                                     const ket = selisih > 0 ?
-                                        'kurang ' + fmtVol($selisih) + ' ' + SATUAN :
+                                        'kurang ' + fmtVol(selisih) + ' ' + SATUAN :
                                         'lebih ' + fmtVol(Math.abs(selisih)) + ' ' + SATUAN;
-                                    existingErrEl.textContent = 'Total volume petugas terdaftar (' + fmtVol(sum) + ' ' +
-                                        SATUAN +
-                                        ') harus sama persis dengan Total Volume tugas (' + fmtVol(TARGET_VOL) + ' ' +
-                                        SATUAN +
+                                    errClient.textContent = 'Total volume seluruh petugas (' + fmtVol(totalGabung) +
+                                        ' ' + SATUAN +
+                                        ') harus sama persis dengan Total Volume tugas (' + fmtVol(TARGET_VOL) +
+                                        ' ' + SATUAN +
                                         '). Saat ini ' + ket +
-                                        '. Gunakan "Simpan Sementara" jika masih akan ditambah lagi.';
-                                    existingErrEl.hidden = false;
+                                        '. Gunakan "Assign Sementara" untuk menyimpan sebagian dulu.';
+                                    errClient.hidden = false;
+                                    return;
                                 }
                             }
 
@@ -864,22 +867,33 @@
                                 return;
                             }
 
+                            const isSementara = e.submitter?.name === 'simpan_sementara';
                             const sum = hitungExistingVol();
+
                             if (TARGET_VOL !== null && TARGET_VOL > 0) {
                                 const selisih = Math.round((TARGET_VOL - sum) * 100) / 100;
-                                if (Math.abs(selisih) > 0.001) {
+
+                                if (isSementara) {
+                                    if (selisih < -0.001 && existingErrEl) {
+                                        e.preventDefault();
+                                        existingErrEl.textContent =
+                                            'Simpan sementara tidak boleh melebihi Total Volume tugas (' +
+                                            fmtVol(TARGET_VOL) + ' ' + SATUAN + '). Saat ini lebih ' +
+                                            fmtVol(Math.abs(selisih)) + ' ' + SATUAN + '.';
+                                        existingErrEl.hidden = false;
+                                    }
+                                } else if (Math.abs(selisih) > 0.001 && existingErrEl) {
                                     e.preventDefault();
                                     const ket = selisih > 0 ?
                                         'kurang ' + fmtVol(selisih) + ' ' + SATUAN :
                                         'lebih ' + fmtVol(Math.abs(selisih)) + ' ' + SATUAN;
-                                    if (existingErrEl) {
-                                        existingErrEl.textContent = 'Total volume petugas terdaftar (' + fmtVol(sum) +
-                                            ' ' + SATUAN +
-                                            ') harus sama persis dengan Total Volume tugas (' + fmtVol(TARGET_VOL) +
-                                            ' ' + SATUAN +
-                                            '). Saat ini ' + ket + '.';
-                                        existingErrEl.hidden = false;
-                                    }
+                                    existingErrEl.textContent = 'Total volume petugas terdaftar (' + fmtVol(sum) +
+                                        ' ' + SATUAN +
+                                        ') harus sama persis dengan Total Volume tugas (' + fmtVol(TARGET_VOL) +
+                                        ' ' + SATUAN +
+                                        '). Saat ini ' + ket +
+                                        '. Gunakan "Simpan Sementara" jika masih akan ditambah lagi.';
+                                    existingErrEl.hidden = false;
                                 }
                             }
                         });
